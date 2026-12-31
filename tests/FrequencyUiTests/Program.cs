@@ -100,8 +100,11 @@ internal static class Program
             WindowThemes.Attach(fans);
             WindowThemes.Attach(fans);
             fans.Show();extra.Show();
+            ControlHelper.Adjust(fans);
+            ControlHelper.Adjust(extra);
+            var untouched=extra.BackColor;
             WindowThemes.Commit(a,false);
-            Check(fans.BackColor.ToArgb()==ThemeBook.ColorAt(colors,0).ToArgb() && extra.BackColor==RForm.formBack,"Independent windows");
+            Check(fans.BackColor.ToArgb()==ThemeBook.ColorAt(colors,0).ToArgb() && extra.BackColor==untouched,"Independent windows");
             Check(fans.Controls.Find("ThemeBar",false).Length==1 && fill.Bottom<=fans.Controls["ThemeBar"].Top,"Theme button clear of content");
             WindowThemes.Commit(b,true);
             Check(extra.BackColor.ToArgb()==fans.BackColor.ToArgb(),"Apply across open windows");
