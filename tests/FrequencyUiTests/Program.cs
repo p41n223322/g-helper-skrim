@@ -45,6 +45,14 @@ internal static class Program
                 Application.DoEvents();
                 CheckGrid(grid,fixture,FrequencySource.AC);
                 Check(Find<RTextBox>(panel,"FrequencyMAX").Text=="4200","AC values restored");
+                Check(import.Visible,"Migration offered for incomplete presets");
+                fixture.CanImport=false;
+                int previousTop=Find<Label>(panel,"FrequencyStatus").Top;
+                Find<RButton>(panel,"FrequencyDC").PerformClick();
+                Find<RButton>(panel,"FrequencyAC").PerformClick();
+                Application.DoEvents();
+                Check(!import.Visible && Find<Label>(panel,"FrequencyStatus").Top<previousTop,"Completed migration frees space");
+                Check(fixture.Writes==0,"Refreshing migration state does not write settings");
                 var layout=Find<TableLayoutPanel>(panel,"FrequencyLayout");
                 Check(layout.Width<=panel.ClientSize.Width,"Panel has no horizontal clipping");
                 using var image=new Bitmap(panel.ClientSize.Width,Math.Min(panel.ClientSize.Height,layout.Height+panel.Padding.Vertical));
@@ -90,7 +98,7 @@ internal static class Program
         public string CurrentSource=>"AC";
         public string Status=>"Balanced AC | HWiNFO 4090 MHz (24 cores) | Monitoring | fixes 0";
         public bool CanEdit=>true;
-        public bool CanImport=>true;
+        public bool CanImport { get; set; } = true;
         public int Writes;
         public FrequencyLimits? Get(int mode, FrequencySource source)=>new(
             source==FrequencySource.AC?(mode==0?4200u:mode==1?5000u:3200u):(mode==0?3000u:mode==1?0u:64000u),

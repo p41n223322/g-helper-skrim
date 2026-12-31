@@ -82,10 +82,23 @@ internal sealed class FrequencyPresets
         return result;
     }
 
+    internal bool CanImport(string legacyPath)
+    {
+        lock (gate)
+            return Error == null && values.Count < Profiles.Length * Enum.GetValues<FrequencySource>().Length
+                && File.Exists(legacyPath);
+    }
+
     internal void Import(string path)
     {
-        var next = ParseLegacy(File.ReadAllText(path));
-        lock (gate) SaveAll(next);
+        var incoming = ParseLegacy(File.ReadAllText(path));
+        lock (gate)
+        {
+            // A saved zero is an explicit unlimited preset, not a missing value.
+            var next = new Dictionary<string,FrequencyLimits>(values);
+            foreach (var pair in incoming) next.TryAdd(pair.Key, pair.Value);
+            if (next.Count != values.Count) SaveAll(next);
+        }
     }
     void SaveAll(Dictionary<string,FrequencyLimits> next)
     {

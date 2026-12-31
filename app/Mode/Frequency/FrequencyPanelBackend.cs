@@ -29,7 +29,7 @@ internal sealed class FrequencyPanelBackend : IFrequencyPanelBackend
     };
     public string Status => FrequencyMonitor.Status;
     public bool CanEdit => FrequencyMonitor.Presets.Error == null;
-    public bool CanImport => File.Exists(FrequencyMonitor.LegacyFile);
+    public bool CanImport => FrequencyMonitor.Presets.CanImport(FrequencyMonitor.LegacyFile);
     public FrequencyLimits? Get(int mode, FrequencySource source) => FrequencyMonitor.Presets.Get(mode,source);
     public FrequencyLimits ReadWindows(FrequencySource source) => FrequencyMonitor.Read(FrequencyPower.GetActive(),source);
     static void CheckLegacy()

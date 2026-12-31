@@ -13,7 +13,7 @@ internal sealed class FrequencyPanel : UserControl
     readonly Label active = new() { AutoSize=true };
     readonly Label windows = new() { AutoSize=true };
     readonly Label status = new() { Name="FrequencyStatus", AutoSize=true };
-    readonly RButton import = new() { Name="FrequencyImport", Text="Import existing presets", Secondary=true, AutoSize=true, Padding=new Padding(2) };
+    readonly RButton import = new() { Name="FrequencyImport", Text="Import missing presets", Secondary=true, AutoSize=true, Padding=new Padding(2) };
     readonly RButton save = new() { Text="Save / Apply", BorderColor=RForm.colorStandard };
     readonly RButton reset = new() { Text="Reset all AC", Secondary=true };
     readonly System.Windows.Forms.Timer timer = new() { Interval=1500 };
@@ -263,7 +263,7 @@ internal sealed class FrequencyPanel : UserControl
     void DoImport()
     {
         if(!ConfirmDiscard())return;
-        if(MessageBox.Show(this,"Import all saved AC and DC targets from Power Profile Manager? This replaces the frequency presets here and starts monitoring. Disable the old app's Windows startup and quit it first.","Import presets",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+        if(MessageBox.Show(this,"Fill missing AC and battery presets from Power Profile Manager? Saved limits stay unchanged. Imported presets enable monitoring. Disable the old app's Windows startup and quit it first.","Import presets",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
         try { backend.Import();LoadEditor(); }
         catch(Exception ex){ShowError(ex);}
     }

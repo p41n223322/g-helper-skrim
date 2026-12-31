@@ -60,8 +60,17 @@ internal static class FrequencyTests
             Check(p.Error==null && p.Get(0,FrequencySource.AC)==new FrequencyLimits(4200,4200,0),"persist and reload");
             string legacy="Silent.AC=3200,3200,0\nSilent.DC=2000,2000,0\nBalanced.AC=4200,4200,0\nBalanced.DC=3000,3000,0\nTurbo.AC=0,0,0\nTurbo.DC=3500,3500,0";
             string ini=Path.Combine(path,"presets.ini");
-            File.WriteAllText(ini,legacy);
+            Check(!p.CanImport(ini),"no import without legacy file");
+            File.WriteAllText(ini,legacy.Replace("Balanced.AC=4200,4200,0","Balanced.AC=5300,5300,0"));
+            p.Save(1,FrequencySource.DC,default);
+            Check(p.CanImport(ini),"partial presets allow migration");
             p.Import(ini);
+            p=new FrequencyPresets(file);
+            Check(!p.CanImport(ini),"complete migration stays hidden on restart");
+            Check(p.Get(0,FrequencySource.AC)==new FrequencyLimits(4200,4200,0) && p.Get(1,FrequencySource.DC)==default(FrequencyLimits),"preserve customized and unlimited limits");
+            var before=File.ReadAllText(file);
+            p.Import(ini);
+            Check(File.ReadAllText(file)==before,"repeat import leaves presets intact");
             Check(p.Get(2,FrequencySource.AC)==new FrequencyLimits(3200,3200,0) && p.Get(0,FrequencySource.DC)==new FrequencyLimits(3000,3000,0),"legacy profile mapping");
             p.Reset(FrequencySource.AC);
             Check(p.Get(2,FrequencySource.AC)==default(FrequencyLimits) && p.Get(0,FrequencySource.DC)==new FrequencyLimits(3000,3000,0),"reset only selected source");
@@ -71,7 +80,7 @@ internal static class FrequencyTests
             Check(rejected && p.Get(0,FrequencySource.DC)==new FrequencyLimits(3000,3000,0),"reject bad legacy without changing targets");
             File.WriteAllText(file,"broken");
             p=new FrequencyPresets(file);
-            Check(p.Error!=null && !p.HasAny,"corrupt file is not applied");
+            Check(p.Error!=null && !p.HasAny && !p.CanImport(ini),"corrupt file is not applied");
         }
         finally {Directory.Delete(path,true);}
     }
