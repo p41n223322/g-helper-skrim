@@ -2075,7 +2075,7 @@ namespace GHelper
             }
             else
             {
-                buttonBatteryFull.BackColor = buttonSecond;
+                buttonBatteryFull.BackColor = WindowThemes.Get(this,3,buttonSecond);
                 buttonBatteryFull.ForeColor = SystemColors.ControlDark;
                 buttonBatteryFull.AccessibleName = Properties.Strings.BatteryChargeLimit + "100% off";
             }
@@ -2340,7 +2340,7 @@ namespace GHelper
         public void VisualiseOverlay()
         {
             bool enabled = AppConfig.IsOverlay();
-            buttonOverlay.BackColor = enabled ? colorEco : buttonSecond;
+            buttonOverlay.BackColor = enabled ? colorEco : WindowThemes.Get(this,3,buttonSecond);
             buttonOverlay.ForeColor = enabled ? SystemColors.ControlLightLight : SystemColors.ControlDark;
             buttonOverlayAlly.Activated = enabled;
         }
@@ -2356,7 +2356,7 @@ namespace GHelper
             }
             else
             {
-                buttonFnLock.BackColor = buttonSecond;
+                buttonFnLock.BackColor = WindowThemes.Get(this,3,buttonSecond);
                 buttonFnLock.ForeColor = SystemColors.ControlDark;
                 buttonFnLock.AccessibleName = "Fn-Lock off";
             }

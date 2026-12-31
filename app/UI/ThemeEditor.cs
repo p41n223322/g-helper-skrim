@@ -36,9 +36,9 @@ internal sealed class ThemeEditor : Form
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         body.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         Controls.Add(body);
-        var side=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=6,Padding=new Padding(6),BackColor=Color.FromArgb(33,36,46)};
+        var side=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=7,Padding=new Padding(6),BackColor=Color.FromArgb(33,36,46)};
         side.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        for(int i=0;i<6;i++)side.RowStyles.Add(i==1?new RowStyle(SizeType.Percent,100):new RowStyle(SizeType.AutoSize));
+        for(int i=0;i<7;i++)side.RowStyles.Add(i==1?new RowStyle(SizeType.Percent,100):new RowStyle(SizeType.AutoSize));
         body.Controls.Add(side,0,0);
         side.Controls.Add(new Label{Text="WINDOWS",AutoSize=true,Margin=new Padding(4,8,4,12)},0,0);
         windows.Name="ThemeWindows";
@@ -65,6 +65,8 @@ internal sealed class ThemeEditor : Form
             if(!File.Exists(WindowThemes.Backup)){message.Text="No backup yet.";return;}
             ReplaceAll(ThemeBook.Read(WindowThemes.Backup),"Restore all windows from the previous backup?");
         }),0,5);
+
+        side.Controls.Add(ActionButton("Reset all to default",()=>ReplaceAll(new ThemeBook(),"Restore GHelper defaults for all windows?")),0,6);
 
         var main=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=6,Padding=new Padding(12,0,0,0)};
         main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -195,6 +197,9 @@ internal sealed class ThemeEditor : Form
     {
         using var d=new SaveFileDialog{Filter=single?Single:All,FileName=single?Key+".palette.json":"GHelper.themes.json",OverwritePrompt=true,RestoreDirectory=true};
         if(d.ShowDialog(this)!=DialogResult.OK)return false;
+        if(new[]{"active.json","active.json.bak","before-all.json"}.Any(name=>
+            string.Equals(Path.Combine(WindowThemes.StorageFolder,name),d.FileName,StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Choose a different file name. This file is managed by GHelper.");
         book.Write(d.FileName);
         message.Text="Saved "+Path.GetFileName(d.FileName);
         return true;
@@ -202,8 +207,10 @@ internal sealed class ThemeEditor : Form
     ThemeBook? LoadFile(bool single)
     {
         using var d=new OpenFileDialog{Filter=single?Single:All,RestoreDirectory=true};
-        if(d.ShowDialog(this)!=DialogResult.OK || (single&&!Discard()))return null;
-        return ThemeBook.Read(d.FileName,single);
+        if(d.ShowDialog(this)!=DialogResult.OK)return null;
+        var loaded=ThemeBook.Read(d.FileName,single);
+        if(single && !Discard())return null;
+        return loaded;
     }
     void DrawPreview(object? sender,PaintEventArgs e)
     {

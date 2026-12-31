@@ -927,7 +927,7 @@ namespace GHelper
                     Location = new Point((int)(14 * s), y + (int)(14 * s)),
                     Size = new Size((int)(200 * s), (int)(32 * s)),
                     TextAlign = ContentAlignment.MiddleLeft,
-                    ForeColor = RForm.foreMain,
+                    ForeColor = WindowThemes.Get(this,1,RForm.foreMain),
                 };
                 var cmb = new UI.RComboBox
                 {
@@ -939,11 +939,11 @@ namespace GHelper
                     UseCustomTextPadding = false,
                     DrawMode = DrawMode.OwnerDrawFixed,
                     ItemHeight = comboProfile.ItemHeight,
-                    BackColor = RForm.buttonMain,
-                    ForeColor = RForm.foreMain,
-                    BorderColor = RForm.buttonMain,
-                    ButtonColor = RForm.buttonMain,
-                    ArrowColor = RForm.foreMain,
+                    BackColor = WindowThemes.Get(this,2,RForm.buttonMain),
+                    ForeColor = WindowThemes.Get(this,1,RForm.foreMain),
+                    BorderColor = WindowThemes.Get(this,2,RForm.buttonMain),
+                    ButtonColor = WindowThemes.Get(this,2,RForm.buttonMain),
+                    ArrowColor = WindowThemes.Get(this,1,RForm.foreMain),
                 };
                 cmb.Items.AddRange(_bindingComboItems);
                 cmb.Tag = slot;
@@ -1232,11 +1232,11 @@ namespace GHelper
             buttonLightingZoneUnderglow.Secondary = !zoned;
             buttonLightingZoneDock.Secondary = !zoned;
 
-            buttonLightingZoneAll.BackColor = buttonLightingZoneAll.Secondary ? RForm.buttonSecond : RForm.buttonMain;
-            buttonLightingZoneLogo.BackColor = buttonLightingZoneLogo.Secondary ? RForm.buttonSecond : RForm.buttonMain;
-            buttonLightingZoneScroll.BackColor = buttonLightingZoneScroll.Secondary ? RForm.buttonSecond : RForm.buttonMain;
-            buttonLightingZoneUnderglow.BackColor = buttonLightingZoneUnderglow.Secondary ? RForm.buttonSecond : RForm.buttonMain;
-            buttonLightingZoneDock.BackColor = buttonLightingZoneDock.Secondary ? RForm.buttonSecond : RForm.buttonMain;
+            buttonLightingZoneAll.BackColor = buttonLightingZoneAll.Secondary ? WindowThemes.Get(this,3,RForm.buttonSecond) : WindowThemes.Get(this,2,RForm.buttonMain);
+            buttonLightingZoneLogo.BackColor = buttonLightingZoneLogo.Secondary ? WindowThemes.Get(this,3,RForm.buttonSecond) : WindowThemes.Get(this,2,RForm.buttonMain);
+            buttonLightingZoneScroll.BackColor = buttonLightingZoneScroll.Secondary ? WindowThemes.Get(this,3,RForm.buttonSecond) : WindowThemes.Get(this,2,RForm.buttonMain);
+            buttonLightingZoneUnderglow.BackColor = buttonLightingZoneUnderglow.Secondary ? WindowThemes.Get(this,3,RForm.buttonSecond) : WindowThemes.Get(this,2,RForm.buttonMain);
+            buttonLightingZoneDock.BackColor = buttonLightingZoneDock.Secondary ? WindowThemes.Get(this,3,RForm.buttonSecond) : WindowThemes.Get(this,2,RForm.buttonMain);
         }
 
         private void VisusalizeLightingSettings()

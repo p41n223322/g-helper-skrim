@@ -145,10 +145,10 @@ namespace GHelper
             object obj = cmb.Items[e.Index];
             bool isSep = obj is BindingSeparator;
 
-            Color back = isSep ? RForm.buttonSecond : RForm.buttonMain;
+            Color back = isSep ? WindowThemes.Get(cmb,3,RForm.buttonSecond) : WindowThemes.Get(cmb,2,RForm.buttonMain);
 
             if (!isSep && (e.State & DrawItemState.Selected) != 0)
-                back = RForm.borderMain;
+                back = WindowThemes.Get(cmb,5,RForm.borderMain);
 
             using var backBrush = new SolidBrush(back);
             e.Graphics.FillRectangle(backBrush, e.Bounds);
@@ -162,7 +162,7 @@ namespace GHelper
             var textRect = new Rectangle(e.Bounds.X + indent, e.Bounds.Y,
                                          e.Bounds.Width - indent, e.Bounds.Height);
 
-            using var foreBrush = new SolidBrush(RForm.foreMain);
+            using var foreBrush = new SolidBrush(WindowThemes.Get(cmb,1,RForm.foreMain));
             e.Graphics.DrawString(text, font, foreBrush, textRect,
                 new StringFormat { LineAlignment = StringAlignment.Center });
 

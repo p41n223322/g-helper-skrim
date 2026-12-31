@@ -18,6 +18,15 @@ Run dotnet run --project tests/UpdateTests.csproj with .NET SDK 10. Run SkriM re
 
 Before general use, test consecutive releases on Windows in a separate trusted folder, check that the first process remains running, restart, verify the displayed version and test restoring the backup. No user configurations or performance logs belong in this repository.
 
+## Window themes (0.291.7)
+
+Use ★ Themes at the bottom of a GHelper window. Choose a window on the left, then pick a preset, click a color or type #RRGGBB. Changes stay in the preview until applied. A blue dot marks a saved override. The editor keeps its own colors for recovery.
+
+- Save palette / Load palette move a single draft between windows as a .palette.json file.
+- Save all / Load all use .themes.json collections of applied overrides. Windows without overrides follow GHelper defaults.
+- Apply to all copies the current draft. Bulk actions ask for confirmation, offer an extra export, and keep one automatic backup for Undo last bulk change.
+- Settings live in %AppData%\GHelper\Themes. Themes do not include device or performance settings. Status colors and system dialogs may retain their original colors.
+
 ## CPU frequency limits (0.291.2)
 
 Open Fans + Power → CPU → CPU frequency limits. AC and Battery each have a separate set of Silent, Balanced and Turbo targets, with MAX, MAX1 and MAX2 in MHz. Zero is unlimited. The selected editor profile is independent of the currently active profile; the Windows readout shows the active plan for the selected power source.

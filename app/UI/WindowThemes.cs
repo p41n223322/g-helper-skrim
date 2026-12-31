@@ -83,10 +83,14 @@ internal static class WindowThemes
         if(all) Book.Write(Backup);
         if(File.Exists(Active))File.Copy(Active,Active+".bak",true);
         next.Write(Active);
+        var previous=Book;
         current=next;
         foreach(var form in Application.OpenForms.OfType<RForm>().ToArray())
             if(!form.IsDisposed && ThemeBook.Windows.ContainsKey(form.GetType().Name))
             {
+                string id=form.GetType().Name;
+                if(!all && (previous.Items.GetValueOrDefault(id)??Array.Empty<string>())
+                    .SequenceEqual(next.Items.GetValueOrDefault(id)??Array.Empty<string>()))continue;
                 ControlHelper.Adjust(form);
                 form.Invalidate(true);
             }
