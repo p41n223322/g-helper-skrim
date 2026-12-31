@@ -24,6 +24,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FrequencyUiTests" />
     <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
     <AssemblyMetadata Include="UpdateRepositoryId" Value="$(UpdateRepositoryId)" />
     <Compile Remove="logs\**" />

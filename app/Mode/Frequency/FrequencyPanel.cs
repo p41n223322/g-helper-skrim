@@ -4,68 +4,96 @@ namespace GHelper.Mode.Frequency;
 
 internal sealed class FrequencyPanel : UserControl
 {
-    readonly RButton ac = new() { Text="AC", AccessibleName="AC adapter" };
-    readonly RButton dc = new() { Text="Battery", AccessibleName="Battery DC" };
-    readonly RComboBox profiles = new() { DropDownStyle=ComboBoxStyle.DropDownList };
-    readonly Label[,] cells = new Label[3,3];
+    readonly IFrequencyPanelBackend backend;
+    readonly RButton ac = new() { Name="FrequencyAC", Text="AC", AccessibleName="AC adapter", BorderColor=RForm.colorStandard };
+    readonly RButton dc = new() { Name="FrequencyDC", Text="Battery", AccessibleName="Battery DC", BorderColor=RForm.colorStandard };
+    readonly RComboBox profiles = new() { Name="FrequencyProfile", DropDownStyle=ComboBoxStyle.DropDownList };
+    readonly Label[,] cells = new Label[3,4];
     readonly RTextBox[] fields = [new(),new(),new()];
     readonly Label active = new() { AutoSize=true };
     readonly Label windows = new() { AutoSize=true };
-    readonly Label status = new() { AutoSize=true };
-    readonly Label heading = new() { Text="CPU frequency limits (MHz)", AutoSize=true };
-    readonly RButton import = new() { Text="Import existing presets" };
-    readonly RButton save = new() { Text="Save / Apply" };
-    readonly RButton reset = new() { Text="Reset all AC" };
+    readonly Label status = new() { Name="FrequencyStatus", AutoSize=true };
+    readonly RButton import = new() { Text="Import existing presets", Secondary=true };
+    readonly RButton save = new() { Text="Save / Apply", BorderColor=RForm.colorStandard };
+    readonly RButton reset = new() { Text="Reset all AC", Secondary=true };
     readonly System.Windows.Forms.Timer timer = new() { Interval=1500 };
-    readonly TableLayoutPanel table = new() { AutoSize=true, AutoSizeMode=AutoSizeMode.GrowAndShrink, ColumnCount=4, Dock=DockStyle.Top };
+    readonly TableLayoutPanel table = Grid("FrequencyLayout",100);
+    readonly TableLayoutPanel presetsGrid = Grid("FrequencyPresets",36,22,22,20);
+    readonly TableLayoutPanel editor = Grid("FrequencyEditor",36,64);
+    readonly Label[] headers = new Label[4];
+    readonly Label heading = new() { Text="CPU frequency limits", AutoSize=true };
+    readonly Label editHeading = new() { Text="Edit preset", AutoSize=true };
+    readonly Label savedHeading = new() { Text="Saved presets (MHz)", AutoSize=true };
+    readonly Panel separator = new() { Height=1, Dock=DockStyle.Top };
+    readonly Panel statusSeparator = new() { Height=1, Dock=DockStyle.Top };
+    Font? boldFont;
     FrequencySource source = FrequencySource.AC;
     int selected;
     bool loading;
     bool dirty;
-    internal FrequencyPanel(Action back)
+    internal FrequencyPanel(Action back) : this(back,new FrequencyPanelBackend()) { }
+
+    internal FrequencyPanel(Action back, IFrequencyPanelBackend backend)
     {
-        AutoSize = false;
+        this.backend=backend;
         AutoScroll = true;
         Dock = DockStyle.Fill;
-        Padding = new Padding(6);
-        for (int i=0;i<4;i++) table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,i==0?31:23));
+        Padding = new Padding(6,5,6,6);
+        SuspendLayout();
         Controls.Add(table);
-        AddWide(heading);
-        var tabs = Pair(ac,dc);
-        AddWide(tabs);
-        Cell("Profile",0); Cell("MAX",1); Cell("MAX1",2); Cell("MAX2",3,true);
-        for (int r=0;r<3;r++)
+        AddWide(heading,0,4);
+        AddWide(Pair(ac,dc),0,5);
+        AddWide(savedHeading,0,2);
+        string[] columns=["Profile","MAX","MAX1","MAX2"];
+        for(int c=0;c<4;c++)
         {
-            Cell(FrequencyPresets.Profiles[r].Name,0);
-            for (int c=0;c<3;c++)
-            {
-                cells[r,c] = new Label { AutoSize=true, Text="—" };
-                Add(cells[r,c],c);
-            }
-            Next();
+            headers[c]=GridCell(columns[c],c==0);
+            presetsGrid.Controls.Add(headers[c],c,0);
         }
-        AddWide(active);
-        AddWide(windows);
-        AddWide(new Label{Text="Edit preset • 0 = unlimited",AutoSize=true});
-        AddWide(profiles);
+        for(int r=0;r<3;r++)
+        {
+            int captured=r;
+            for(int c=0;c<4;c++)
+            {
+                var cell=GridCell(c==0?FrequencyPresets.Profiles[r].Name:"—",c==0);
+                cell.Name=$"Preset_{r}_{c}";
+                cell.Cursor=Cursors.Hand;
+                cell.Click+=(_,_)=>profiles.SelectedIndex=captured;
+                cells[r,c]=cell;
+                // Each named profile and its three limits occupy different cells.
+                presetsGrid.Controls.Add(cell,c,r+1);
+            }
+        }
+        AddWide(presetsGrid,0,5);
+        AddWide(active,0,2);
+        AddWide(windows,0,4);
+        AddWide(separator,2,6);
+        AddWide(editHeading,0,2);
+        AddWide(profiles,0,4);
         for(int i=0;i<3;i++)
         {
-            Cell(i==0?"MAX":"MAX"+i,0);
-            var f=fields[i];
-            f.Dock=DockStyle.Top;
-            f.AccessibleName=i==0?"PROCFREQMAX":"PROCFREQMAX"+i;
-            f.MaxLength=5;
-            f.TextChanged+=(_,_)=>{if(!loading)dirty=true;};
-            Add(f,1,3);
-            Next();
+            string key=i==0?"MAX":"MAX"+i;
+            var caption=new Label { Text=key, Dock=DockStyle.Fill, TextAlign=ContentAlignment.MiddleLeft, AutoSize=false, Margin=new Padding(0,2,4,2) };
+            editor.Controls.Add(caption,0,i);
+            var field=fields[i];
+            field.Name="Frequency"+key;
+            field.Dock=DockStyle.Top;
+            field.TextAlign=HorizontalAlignment.Right;
+            field.AccessibleName="PROCFREQ"+key;
+            field.MaxLength=5;
+            field.Margin=new Padding(0,2,0,2);
+            field.TextChanged+=(_,_)=>{if(!loading)dirty=true;};
+            editor.Controls.Add(field,1,i);
         }
-        AddWide(Pair(save,reset));
-        AddWide(import);
-        var refresh = new RButton {Text="Refresh"};
-        var close = new RButton {Text="Back to CPU"};
-        AddWide(Pair(refresh,close));
-        AddWide(status);
-        status.MaximumSize=windows.MaximumSize=active.MaximumSize=new Size(220,0);
+        AddWide(editor,0,2);
+        AddWide(new Label{Text="0 = unlimited",AutoSize=true},0,5);
+        AddWide(Pair(save,reset),0,4);
+        var refresh = new RButton {Text="Refresh",Secondary=true};
+        var close = new RButton {Text="Back to CPU",Secondary=true};
+        AddWide(Pair(refresh,close),0,4);
+        AddWide(import,0,3);
+        AddWide(statusSeparator,3,5);
+        AddWide(status,0,0);
         foreach (var m in FrequencyPresets.Profiles) profiles.Items.Add(m.Name);
         ac.Click+=(_,_)=>SwitchSource(FrequencySource.AC);
         dc.Click+=(_,_)=>SwitchSource(FrequencySource.DC);
@@ -81,33 +109,82 @@ internal sealed class FrequencyPanel : UserControl
         close.Click+=(_,_)=>back();
         timer.Tick+=(_,_)=>RefreshReadings();
         VisibleChanged+=(_,_)=>{if(Visible){if(!dirty)LoadEditor();timer.Start();RefreshReadings();}else timer.Stop();};
-        SizeChanged+=(_,_)=> {
-            var max = new Size(Math.Max(100,Width-Padding.Horizontal-8),0);
-            status.MaximumSize=windows.MaximumSize=active.MaximumSize=max;
-        };
-        selected=Math.Max(0,Array.FindIndex(FrequencyPresets.Profiles,p=>p.Id==Modes.GetCurrent()));
+        SizeChanged+=(_,_)=>FitText();
+        FontChanged+=(_,_)=>SizeRows();
+        selected=Math.Max(0,Array.FindIndex(FrequencyPresets.Profiles,p=>p.Id==backend.CurrentMode));
         loading=true; profiles.SelectedIndex=selected; loading=false;
+        SizeRows();
+        FitText();
         LoadEditor();
+        ResumeLayout(true);
+    }
+
+    static TableLayoutPanel Grid(string name,params float[] widths)
+    {
+        var grid=new TableLayoutPanel {Name=name,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,
+            ColumnCount=widths.Length,Dock=DockStyle.Top,Margin=Padding.Empty,Padding=Padding.Empty,RowCount=0};
+        foreach(float width in widths)grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,width));
+        return grid;
+    }
+
+    static Label GridCell(string text,bool left) => new()
+    {
+        Text=text,AutoSize=false,AutoEllipsis=true,Dock=DockStyle.Fill,
+        TextAlign=left?ContentAlignment.MiddleLeft:ContentAlignment.MiddleCenter,
+        Margin=Padding.Empty,Padding=new Padding(4,0,3,0)
+    };
+
+    void FitText()
+    {
+        int width=Math.Max(80,ClientSize.Width-Padding.Horizontal-4);
+        status.MaximumSize=windows.MaximumSize=active.MaximumSize=new Size(width,0);
+    }
+
+    void SizeRows()
+    {
+        if(IsDisposed)return;
+        // Height follows the inherited font at the actual display scaling.
+        int line=Math.Max(Font.Height+8,22);
+        presetsGrid.RowStyles.Clear();
+        for(int r=0;r<4;r++)presetsGrid.RowStyles.Add(new RowStyle(SizeType.Absolute,line));
+        presetsGrid.RowCount=4;
+        editor.RowStyles.Clear();
+        for(int r=0;r<3;r++)editor.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        editor.RowCount=3;
+        foreach(var f in fields)f.MinimumSize=new Size(0,Font.Height+7);
+        var old=boldFont;
+        boldFont=new Font(Font,FontStyle.Bold);
+        heading.Font=editHeading.Font=boldFont;
+        foreach(var h in headers)if(h!=null)h.Font=boldFont;
+        old?.Dispose();
     }
 
     int row;
-    void Add(Control control,int col,int span=1)
+    void AddWide(Control control,int top,int bottom)
     {
-        control.Margin = new Padding(2,2,2,2);
-        table.Controls.Add(control,col,row);
-        if(span>1)table.SetColumnSpan(control,span);
+        control.Dock=DockStyle.Top;
+        control.Margin=new Padding(0,top,0,bottom);
+        table.RowCount=row+1;
+        table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        table.Controls.Add(control,0,row++);
     }
-    void Next()=>row++;
-    void AddWide(Control control) { control.Dock=DockStyle.Top; Add(control,0,4); Next(); }
-    void Cell(string text,int col,bool end=false) { Add(new Label{Text=text,AutoSize=true},col); if(end)Next(); }
+
     static Control Pair(RButton left,RButton right)
     {
-        var p=new TableLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=2,Dock=DockStyle.Top,Margin=Padding.Empty};
-        p.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
-        p.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
-        foreach(var b in new[]{left,right}) { b.AutoSize=true;b.Dock=DockStyle.Top;b.Margin=new Padding(2);p.Controls.Add(b); }
+        var p=Grid("FrequencyActions",50,50);
+        p.RowCount=1;
+        p.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        foreach(var (button,col) in new[]{(left,0),(right,1)})
+        {
+            button.AutoSize=true;
+            button.Dock=DockStyle.Top;
+            button.Padding=new Padding(2,2,2,2);
+            button.Margin=col==0?new Padding(0,0,3,0):new Padding(3,0,0,0);
+            p.Controls.Add(button,col,0);
+        }
         return p;
     }
+
     void SwitchSource(FrequencySource next)
     {
         if(source==next||!ConfirmDiscard())return;
@@ -120,9 +197,9 @@ internal sealed class FrequencyPanel : UserControl
     void LoadEditor()
     {
         loading=true;
-        var target=FrequencyMonitor.Presets.Get(SelectedMode,source);
-        if (!target.HasValue && SelectedMode==Modes.GetCurrent())
-            try { target=FrequencyMonitor.Read(FrequencyPower.GetActive(),source); } catch { }
+        var target=backend.Get(SelectedMode,source);
+        if (!target.HasValue && SelectedMode==backend.CurrentMode)
+            try { target=backend.ReadWindows(source); } catch { }
         var values=target??default;
         for(int i=0;i<3;i++)fields[i].Text=values.At(i).ToString();
         dirty=false; loading=false;
@@ -131,29 +208,46 @@ internal sealed class FrequencyPanel : UserControl
         reset.Text=source==FrequencySource.AC?"Reset all AC":"Reset all DC";
         RefreshReadings();
     }
+
+    static string FormatStatus(string raw)
+    {
+        string[] pieces=raw.Split('|',StringSplitOptions.TrimEntries);
+        if(pieces.Length==4 && !pieces[0].StartsWith("Applying ",StringComparison.Ordinal) &&
+            pieces[3].StartsWith("fixes ",StringComparison.Ordinal))
+            return pieces[2]+"  •  "+pieces[3]+Environment.NewLine+pieces[1];
+        return raw;
+    }
+
     void RefreshReadings()
     {
+        Color header=RForm.buttonSecond.IsEmpty?SystemColors.ControlLight:RForm.buttonSecond;
+        Color highlighted=RForm.borderMain.IsEmpty?SystemColors.ControlLight:RForm.borderMain;
+        Color regular=RForm.buttonMain.IsEmpty?BackColor:RForm.buttonMain;
+        foreach(var h in headers)h.BackColor=header;
+        separator.BackColor=statusSeparator.BackColor=highlighted;
         for(int r=0;r<3;r++)
         {
-            var target=FrequencyMonitor.Presets.Get(FrequencyPresets.Profiles[r].Id,source);
-            for(int c=0;c<3;c++)cells[r,c].Text=target.HasValue?target.Value.At(c).ToString():"—";
+            var target=backend.Get(FrequencyPresets.Profiles[r].Id,source);
+            for(int c=0;c<4;c++)
+            {
+                if(c!=0)cells[r,c].Text=target.HasValue?target.Value.At(c-1).ToString():"—";
+                cells[r,c].BackColor=r==selected?highlighted:regular;
+            }
         }
-        active.Text="Active: "+Modes.GetCurrentName()+" "+(SystemInformation.PowerStatus.PowerLineStatus switch { PowerLineStatus.Online=>"AC", PowerLineStatus.Offline=>"DC", _=>"?" });
-        try { windows.Text="Windows "+source+": "+FrequencyMonitor.Read(FrequencyPower.GetActive(),source).Display; }
+        active.Text="Active: "+backend.CurrentName+" • "+backend.CurrentSource;
+        try { windows.Text="Windows "+source+": "+backend.ReadWindows(source).Display; }
         catch { windows.Text="Windows "+source+": unavailable"; }
-        status.Text=FrequencyMonitor.Status;
-        import.Visible=File.Exists(FrequencyMonitor.LegacyFile);
-        save.Enabled=reset.Enabled=FrequencyMonitor.Presets.Error==null;
+        status.Text=FormatStatus(backend.Status);
+        import.Visible=backend.CanImport;
+        save.Enabled=reset.Enabled=backend.CanEdit;
         import.Enabled=save.Enabled;
     }
     void DoSave()
     {
         try
         {
-            if(FrequencyMonitor.LegacyRunning()) throw new InvalidOperationException("Exit the old Power Profile Manager first.");
             var limits=FrequencyLimits.Parse(string.Join(",",fields.Select(f=>f.Text)));
-            FrequencyMonitor.Presets.Save(SelectedMode,source,limits);
-            if(SelectedMode==Modes.GetCurrent())FrequencyMonitor.Changed();
+            backend.Save(SelectedMode,source,limits);
             LoadEditor();
         }
         catch(Exception ex){ShowError(ex);}
@@ -161,24 +255,21 @@ internal sealed class FrequencyPanel : UserControl
     void DoReset()
     {
         if(!ConfirmDiscard()||MessageBox.Show(this,$"Set all three {source} presets to 0 (unlimited)?","Reset limits",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-        try
-        {
-            if(FrequencyMonitor.LegacyRunning()) throw new InvalidOperationException("Exit the old Power Profile Manager first.");
-            FrequencyMonitor.Presets.Reset(source);FrequencyMonitor.Changed();LoadEditor();
-        }
+        try { backend.Reset(source);LoadEditor(); }
         catch(Exception ex){ShowError(ex);}
     }
     void DoImport()
     {
         if(!ConfirmDiscard())return;
         if(MessageBox.Show(this,"Import all saved AC and DC targets from Power Profile Manager? This replaces the frequency presets here and starts monitoring. Disable the old app's Windows startup and quit it first.","Import presets",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-        try
-        {
-            if(FrequencyMonitor.LegacyRunning()) throw new InvalidOperationException("Exit the old Power Profile Manager first.");
-            FrequencyMonitor.Presets.Import(FrequencyMonitor.LegacyFile);FrequencyMonitor.Changed();LoadEditor();
-        }
+        try { backend.Import();LoadEditor(); }
         catch(Exception ex){ShowError(ex);}
     }
     void ShowError(Exception ex)=>MessageBox.Show(this,ex.Message,"Frequency limits",MessageBoxButtons.OK,MessageBoxIcon.Warning);
-    protected override void Dispose(bool disposing){if(disposing)timer.Dispose();base.Dispose(disposing);}
+    protected override void Dispose(bool disposing)
+    {
+        if(disposing)timer.Dispose();
+        base.Dispose(disposing);
+        if(disposing)boldFont?.Dispose();
+    }
 }

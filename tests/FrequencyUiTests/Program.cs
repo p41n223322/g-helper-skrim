@@ -1,0 +1,100 @@
+using GHelper.Mode.Frequency;
+using GHelper.UI;
+using System.Drawing.Imaging;
+
+internal static class Program
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        var output=args.Length>0?args[0]:Path.Combine(AppContext.BaseDirectory,"previews");
+        Directory.CreateDirectory(output);
+        foreach (bool dark in new[]{true,false})
+        {
+            foreach (var (width, fontPoints) in new[]{(250,9f),(290,9f),(360,12f),(500,14f)})
+            {
+                using var font = new Font("Segoe UI",fontPoints);
+                using var form = new RForm { darkTheme=dark,Font=font,AutoScaleMode=AutoScaleMode.None, ClientSize=new Size(width,780),Text="Frequency layout test" };
+                RForm.InitColors(dark);
+                var fixture=new Fixture();
+                using var panel=new FrequencyPanel(()=>{},fixture);
+                form.Controls.Add(panel);
+                form.Show();
+                ControlHelper.Adjust(form);
+                Application.DoEvents();
+                var grid=Find<TableLayoutPanel>(panel,"FrequencyPresets");
+                CheckGrid(grid,fixture,FrequencySource.AC);
+                var selector=Find<RComboBox>(panel,"FrequencyProfile");
+                Check(selector.SelectedIndex==1,"Initial Balanced selection");
+                Find<RButton>(panel,"FrequencyDC").PerformClick();
+                Application.DoEvents();
+                CheckGrid(grid,fixture,FrequencySource.DC);
+                Check(Find<RTextBox>(panel,"FrequencyMAX").Text=="3000","Battery profile values");
+                selector.SelectedIndex=0;
+                Application.DoEvents();
+                Check(Find<RTextBox>(panel,"FrequencyMAX").Text=="64000","Independent editor selection");
+                Check(fixture.CurrentMode==0 && fixture.Writes==0,"Selecting presets does not activate or write");
+                selector.SelectedIndex=1;
+                Find<RButton>(panel,"FrequencyAC").PerformClick();
+                Application.DoEvents();
+                CheckGrid(grid,fixture,FrequencySource.AC);
+                Check(Find<RTextBox>(panel,"FrequencyMAX").Text=="4200","AC values restored");
+                var layout=Find<TableLayoutPanel>(panel,"FrequencyLayout");
+                Check(layout.Width<=panel.ClientSize.Width,"Panel has no horizontal clipping");
+                using var image=new Bitmap(panel.ClientSize.Width,Math.Min(panel.ClientSize.Height,layout.Height+panel.Padding.Vertical));
+                panel.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
+                image.Save(Path.Combine(output,$"frequency-{(dark?"dark":"light")}-{width}-{fontPoints}.png"),ImageFormat.Png);
+                Console.WriteLine($"PASS {width}px / {fontPoints}pt / {(dark?"dark":"light")}: grid bounds {grid.Bounds}, layout {layout.Size}");
+                form.Close();
+            }
+        }
+        Console.WriteLine("Frequency layout and AC/DC editor checks passed");
+    }
+
+    static T Find<T>(Control parent,string name) where T:Control =>
+        (T)parent.Controls.Find(name,true).Single();
+
+    static void CheckGrid(TableLayoutPanel grid,Fixture fixture,FrequencySource source)
+    {
+        Check(grid.ColumnCount==4&&grid.RowCount==4&&grid.Controls.Count==16,"Exactly 4x4 grid");
+        for(int r=0;r<4;r++)
+        {
+            int right=-1;
+            for(int c=0;c<4;c++)
+            {
+                var cell=(Label)grid.GetControlFromPosition(c,r);
+                Check(cell!=null,$"Cell {r},{c} exists");
+                string expected=r==0?new[]{"Profile","MAX","MAX1","MAX2"}[c]:
+                    c==0?FrequencyPresets.Profiles[r-1].Name:fixture.Get(FrequencyPresets.Profiles[r-1].Id,source)!.Value.At(c-1).ToString();
+                Check(cell.Text==expected,$"Correct text at {r},{c}: {cell.Text} expected {expected}");
+                Check(cell.Left>=right,"Cells do not overlap horizontally");
+                right=cell.Right;
+                var text=TextRenderer.MeasureText(cell.Text,cell.Font,new Size(4096,4096),TextFormatFlags.NoPadding|TextFormatFlags.SingleLine);
+                Check(text.Width<=cell.ClientSize.Width-cell.Padding.Horizontal,$"Text fits {cell.Text} ({text.Width} vs {cell.ClientSize.Width-cell.Padding.Horizontal})");
+                Check(text.Height<=cell.ClientSize.Height,"Single-line cell fits vertically");
+            }
+        }
+    }
+
+    static void Check(bool success,string error){if(!success)throw new InvalidOperationException(error);}
+    sealed class Fixture : IFrequencyPanelBackend
+    {
+        public int CurrentMode=>0;
+        public string CurrentName=>"Balanced";
+        public string CurrentSource=>"AC";
+        public string Status=>"Balanced AC | HWiNFO 4090 MHz (24 cores) | Monitoring | fixes 0";
+        public bool CanEdit=>true;
+        public bool CanImport=>true;
+        public int Writes;
+        public FrequencyLimits? Get(int mode, FrequencySource source)=>new(
+            source==FrequencySource.AC?(mode==0?4200u:mode==1?5000u:3200u):(mode==0?3000u:mode==1?0u:64000u),
+            source==FrequencySource.AC?4000u:3200u,0);
+        public FrequencyLimits ReadWindows(FrequencySource source)=>new(4200,4200,0);
+        public void Save(int mode,FrequencySource source,FrequencyLimits limits)=>Writes++;
+        public void Reset(FrequencySource source)=>Writes++;
+        public void Import()=>Writes++;
+    }
+}
