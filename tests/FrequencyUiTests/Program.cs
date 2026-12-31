@@ -68,6 +68,7 @@ internal static class Program
         Console.WriteLine("Frequency layout and AC/DC editor checks passed");
     }
 
+    sealed class SettingsForm : RForm {}
     sealed class Fans : RForm {}
     sealed class Extra : RForm {}
     static void CheckThemes(string output)
@@ -93,6 +94,16 @@ internal static class Program
             bool rejected=false;
             try{ThemeBook.Read(path,true);}catch(InvalidDataException){rejected=true;}
             Check(rejected,"Reject invalid colors");
+            using var main=new SettingsForm{Width=390,Height=330};
+            var keyboard=new Panel{Name="panelKeyboard",Dock=DockStyle.Top,Height=70,Padding=new Padding(8)};
+            var battery=new Panel{Dock=DockStyle.Top,Height=60};
+            main.Controls.Add(battery);
+            main.Controls.Add(keyboard);
+            WindowThemes.Attach(main);
+            main.Show();
+            Application.DoEvents();
+            var bar=main.Controls["ThemeBar"];
+            Check(keyboard.Bottom==bar.Top && bar.Bottom==battery.Top,"Main launcher follows keyboard");
             using var fans=new Fans {Width=380,Height=240,darkTheme=true};
             using var extra=new Extra {Width=380,Height=240,darkTheme=true};
             var fill=new Panel{Dock=DockStyle.Fill};
@@ -106,6 +117,7 @@ internal static class Program
             WindowThemes.Commit(a,false);
             Check(fans.BackColor.ToArgb()==ThemeBook.ColorAt(colors,0).ToArgb() && extra.BackColor==untouched,"Independent windows");
             Check(fans.Controls.Find("ThemeBar",false).Length==1 && fill.Bottom<=fans.Controls["ThemeBar"].Top,"Theme button clear of content");
+            Check(Find<RButton>(fans,"ThemeLauncher").Text=="★","Compact corner launcher");
             WindowThemes.Commit(b,true);
             Check(extra.BackColor.ToArgb()==fans.BackColor.ToArgb(),"Apply across open windows");
             WindowThemes.Commit(ThemeBook.Read(WindowThemes.Backup),true);
@@ -119,6 +131,36 @@ internal static class Program
             list.SelectedIndex=0;
             Application.DoEvents();
             Check(Find<TextBox>(editor,"Color0").Text==ThemeBook.Default[0],"Switch to default window");
+            var palettes=Find<ComboBox>(editor,"Palettes");
+            Check(palettes.Items.Count==4,"Default palette list");
+            palettes.SelectedItem="Violet";
+            Check(Find<TextBox>(editor,"Color0").Text==ThemeBook.Default[0],"Selecting does not apply");
+            Find<Button>(editor,"Load").PerformClick();
+            Check(Find<TextBox>(editor,"Color0").Text=="#1B1726" && !WindowThemes.Book.Items.ContainsKey("SettingsForm"),"Load only edits draft");
+            void SaveAs(string button,string name)
+            {
+                using var timer=new System.Windows.Forms.Timer{Interval=100};
+                timer.Tick+=(_,_)=>{
+                    if(Application.OpenForms["ThemeNameDialog"] is not Form d)return;
+                    timer.Stop();
+                    Find<TextBox>(d,"ThemeName").Text=name;
+                    Find<Button>(d,"Save").PerformClick();
+                };
+                timer.Start();
+                Find<Button>(editor,button).PerformClick();
+                Check(!timer.Enabled,"Managed save prompt completed");
+            }
+            SaveAs("Save palette…","Night");
+            SaveAs("Save all…","My windows");
+            Check(palettes.Items.Contains("Night") && Find<ComboBox>(editor,"Collections").Items.Contains("My windows"),"Both library lists updated");
+            Check(ThemeBook.Read(ThemeEditor.LibraryPath("My windows",false)).Items.Count==1,"Collection excludes draft");
+            Find<Button>(editor,"Apply to this window").PerformClick();
+            list.SelectedIndex=1;
+            palettes.SelectedItem="Night";
+            Find<Button>(editor,"Load").PerformClick();
+            Check(Find<TextBox>(editor,"Color0").Text=="#1B1726","Named palette loaded in another window");
+            Find<Button>(editor,"Apply to this window").PerformClick();
+            Console.WriteLine("Named save dialogs, list loading and launcher positions passed");
             using var image=new Bitmap(editor.Width,editor.Height);
             editor.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
             image.Save(Path.Combine(output,"theme-editor.png"),ImageFormat.Png);

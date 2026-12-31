@@ -5,7 +5,7 @@ on:
       version:
         description: Stable version (X.Y.Z)
         required: true
-        default: '0.291.7'
+        default: '0.291.8'
         type: string
 permissions:
   contents: write
@@ -29,7 +29,8 @@ jobs:
           $v = $env:RELEASE_VERSION
           if ($v -cnotmatch '\A\d{1,5}\.\d{1,5}\.\d{1,5}\z' -or ([version]$v).ToString() -ne $v) { throw 'Invalid version' }
           dotnet run --project tests/UpdateTests.csproj -c Release
-      - name: Validate frequency layout on Windows
+      - name: Validate themes and frequency layout on Windows
+        timeout-minutes: 4
         shell: pwsh
         run: dotnet run --project tests/FrequencyUiTests/FrequencyUiTests.csproj -c Release -- "$env:GITHUB_WORKSPACE/ui-previews"
       - name: Upload UI test previews

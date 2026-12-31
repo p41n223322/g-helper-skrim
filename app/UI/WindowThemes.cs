@@ -107,15 +107,23 @@ internal static class WindowThemes
     {
         string key=form.GetType().Name;
         if(!ThemeBook.Windows.ContainsKey(key) || form.Controls.ContainsKey("ThemeBar"))return;
-        var bar=new Panel {Name="ThemeBar", Dock=DockStyle.Bottom,Height=form.Font.Height+12};
-        var open=new RButton {Text="★  Themes",AccessibleName="Edit window theme", Dock=DockStyle.Right,
-            Width=TextRenderer.MeasureText("★  Themes",form.Font).Width+22,Secondary=true};
+        var keyboard=key=="SettingsForm"?form.Controls["panelKeyboard"]:null;
+        bool main=keyboard!=null;
+        int size=form.Font.Height+10;
+        var bar=new Panel {Name="ThemeBar", Dock=main?DockStyle.Top:DockStyle.Bottom,Height=main?size+6:size,
+            Padding=main?new Padding(keyboard!.Padding.Left,5,keyboard.Padding.Right,0):Padding.Empty};
+        var open=new RButton {Name="ThemeLauncher",Text=main?"★  Themes":"★",AccessibleName="Edit window theme",
+            Dock=main?DockStyle.Left:DockStyle.Right,Width=main?TextRenderer.MeasureText("★  Themes",form.Font).Width+24:size,Secondary=true};
+        var tip=new ToolTip();
+        tip.SetToolTip(open,"Edit window theme");
+        open.Disposed+=(_,_)=>tip.Dispose();
         open.Click+=(_,_)=>ThemeEditor.Open(form,key);
         bar.Controls.Add(open);
         form.SuspendLayout();
         if(!form.AutoSize)form.ClientSize=new Size(form.ClientSize.Width,form.ClientSize.Height+bar.Height);
         form.Controls.Add(bar);
-        bar.SendToBack();
+        if(main)form.Controls.SetChildIndex(bar,form.Controls.GetChildIndex(keyboard!));
+        else bar.SendToBack();
         form.ResumeLayout(true);
     }
 }

@@ -18,12 +18,12 @@ Run dotnet run --project tests/UpdateTests.csproj with .NET SDK 10. Run SkriM re
 
 Before general use, test consecutive releases on Windows in a separate trusted folder, check that the first process remains running, restart, verify the displayed version and test restoring the backup. No user configurations or performance logs belong in this repository.
 
-## Window themes (0.291.7)
+## Window themes (0.291.8)
 
-Use ★ Themes at the bottom of a GHelper window. Choose a window on the left, then pick a preset, click a color or type #RRGGBB. Changes stay in the preview until applied. A blue dot marks a saved override. The editor keeps its own colors for recovery.
+Use ★ Themes below Laptop Keyboard or the ★ in the corner of another window. Choose a window on the left, then pick a preset, click a color or type #RRGGBB. Changes stay in the preview until applied. A blue dot marks a saved override. The editor keeps its own colors for recovery.
 
-- Save palette / Load palette move a single draft between windows as a .palette.json file.
-- Save all / Load all use .themes.json collections of applied overrides. Windows without overrides follow GHelper defaults.
+- Choose a built-in or named palette and click Load to fill the draft. Save palette stores it by name in Themes\Palettes (*.palette.json).
+- Save all / Load all use named collections of applied overrides in Themes\Collections (*.themes.json). Windows without overrides follow GHelper defaults.
 - Apply to all copies the current draft. Bulk actions ask for confirmation, offer an extra export, and keep one automatic backup for Undo last bulk change.
 - Settings live in %AppData%\GHelper\Themes. Themes do not include device or performance settings. Status colors and system dialogs may retain their original colors.
 
