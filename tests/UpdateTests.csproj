@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../app/AutoUpdate/ReleasePolicy.cs" Link="ReleasePolicy.cs" />
+    <Compile Include="../app/AutoUpdate/PortableInstaller.cs" Link="PortableInstaller.cs" />
   </ItemGroup>
 </Project>

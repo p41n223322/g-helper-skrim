@@ -14,7 +14,7 @@ jobs:
   build:
     runs-on: windows-2022
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v4
     - name: Setup dotnet
       uses: actions/setup-dotnet@v5
       with:
@@ -22,3 +22,12 @@ jobs:
     - name: Build
       run: |
         dotnet build app/GHelper.sln
+    - name: Validate release policy
+      run: dotnet run --project tests/UpdateTests.csproj -c Release
+    - name: Test live update with a disposable running executable
+      if: github.event_name != 'pull_request' && github.repository == 'p41n223322/g-helper-skrim'
+      shell: pwsh
+      run: |
+        dotnet publish tests/UpdateTests.csproj -c Release -r win-x64 --no-self-contained -p:PublishSingleFile=true -p:AssemblyName=GHelper -o update-probe
+        if ($LASTEXITCODE -ne 0) { throw 'Probe publish failed' }
+        & .\update-probe\GHelper.exe --verify-release $env:GITHUB_REPOSITORY $env:GITHUB_REPOSITORY_ID
