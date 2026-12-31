@@ -33,25 +33,41 @@ policy = new("example/test",456);
 Reject(()=>Read(release,version));
 Console.WriteLine("Update policy checks passed");
 FrequencyTests.Run();
+await ManifestTests.Run();
 
 // In CI this test host is published as a disposable, running GHelper.exe.
 // Read an actual release but never start it or touch hardware on the runner.
-if (args is ["--verify-release", var repository, var id])
+if (args is [var verification, var repository, var id] && verification is "--verify-release" or "--verify-manifest-release")
 {
     if (!OperatingSystem.IsWindows() || !Path.GetFileName(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar)).Equals("update-probe"))
         throw new InvalidOperationException("Run only in the isolated Windows probe");
-    using var client = new HttpClient { MaxResponseContentBufferSize = ReleasePolicy.MaxBytes };
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("GHelper-SkriM");
-    var api = "https://api.github.com/repos/" + repository;
-    using var metadata = JsonDocument.Parse(await client.GetStringAsync(api));
-    using var latest = JsonDocument.Parse(await client.GetStringAsync(api + "/releases/latest"));
-    string tag = latest.RootElement.GetProperty("tag_name").GetString();
-    var candidate = new ReleasePolicy(repository, long.Parse(id)).Select(metadata.RootElement, latest.RootElement, new Version(0,291,0,0));
-    byte[] download = await client.GetByteArrayAsync(candidate.Url);
+    ReleasePolicy.Package candidate;
+    byte[] download;
+    if (verification=="--verify-manifest-release")
+    {
+        using var directHttp=ReleaseClient.NewHttpClient();
+        var direct=new ReleaseClient(directHttp,new ReleasePolicy(repository,long.Parse(id)));
+        candidate=await direct.Latest(new Version(0,291,0,0));
+        string expected = Environment.GetEnvironmentVariable("RELEASE_VERSION") ?? "";
+        if (expected.Length > 0 && candidate.Version != new Version(expected+".0"))
+            throw new Exception("Latest manifest is not the release just published");
+        download=await direct.Download(candidate);
+    }
+    else
+    {
+        using var client = new HttpClient { MaxResponseContentBufferSize = ReleasePolicy.MaxBytes };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("GHelper-SkriM");
+        var api = "https://api.github.com/repos/" + repository;
+        using var metadata = JsonDocument.Parse(await client.GetStringAsync(api));
+        using var latest = JsonDocument.Parse(await client.GetStringAsync(api + "/releases/latest"));
+        candidate = new ReleasePolicy(repository, long.Parse(id)).Select(metadata.RootElement, latest.RootElement, new Version(0,291,0,0));
+        download = await client.GetByteArrayAsync(candidate.Url);
+    }
     string exe = Environment.ProcessPath;
     byte[] before = File.ReadAllBytes(exe);
+    PortableInstaller.CheckWritable();
     PortableInstaller.Install(candidate, download);
     if (!File.ReadAllBytes(exe).SequenceEqual(download) || !File.ReadAllBytes(exe + ".previous").SequenceEqual(before))
         throw new Exception("Unexpected executable or backup");
-    Console.WriteLine($"Verified replacement and backup with live release {tag}");
+    Console.WriteLine($"Verified replacement and backup with live release {candidate.Version}");
 }

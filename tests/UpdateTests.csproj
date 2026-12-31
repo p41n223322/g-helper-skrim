@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../app/AutoUpdate/ReleasePolicy.cs" Link="ReleasePolicy.cs" />
+    <Compile Include="../app/AutoUpdate/ReleaseClient.cs" Link="ReleaseClient.cs" />
     <Compile Include="../app/AutoUpdate/PortableInstaller.cs" Link="PortableInstaller.cs" />
     <Compile Include="../app/Mode/Frequency/FrequencyPresets.cs" Link="FrequencyPresets.cs" />
     <Compile Include="../app/Mode/Frequency/ClockGuard.cs" Link="ClockGuard.cs" />

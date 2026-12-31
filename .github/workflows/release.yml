@@ -5,7 +5,7 @@ on:
       version:
         description: Stable version (X.Y.Z)
         required: true
-        default: '0.291.2'
+        default: '0.291.3'
         type: string
 permissions:
   contents: write
@@ -36,10 +36,23 @@ jobs:
           dotnet publish app/GHelper.csproj -c Release -r win-x64 --no-self-contained -o dist -p:PublishSingleFile=true "-p:UpdateRepository=$env:GITHUB_REPOSITORY" "-p:UpdateRepositoryId=$env:GITHUB_REPOSITORY_ID" "-p:AssemblyVersion=$v.0" "-p:FileVersion=$v.0" "-p:Version=$v"
           if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
           if ((Get-Item dist/GHelper.exe).VersionInfo.FileVersion -ne "$v.0") { throw 'Unexpected version' }
+      - name: Generate update manifest
+        shell: pwsh
+        run: |
+          $v = $env:RELEASE_VERSION
+          $exe = Get-Item dist/GHelper.exe
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          @{ repository=$env:GITHUB_REPOSITORY; repositoryId=[long]$env:GITHUB_REPOSITORY_ID; tag="skrim-v$v"; size=$exe.Length; digest="sha256:$hash" } | ConvertTo-Json -Compress | Set-Content dist/skrim-update.json -Encoding utf8NoBOM
       - name: Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $v = $env:RELEASE_VERSION
-          gh release create "skrim-v$v" dist/GHelper.exe --target $env:GITHUB_SHA --latest --title "GHelper SkriM $v" --notes "Unofficial GHelper build for Windows x64. Requires .NET 10 Desktop Runtime. Source at this tag."
+          gh release create "skrim-v$v" dist/GHelper.exe dist/skrim-update.json --target $env:GITHUB_SHA --latest --title "GHelper SkriM $v" --notes "Unofficial GHelper build for Windows x64. Requires .NET 10 Desktop Runtime. Source at this tag."
+      - name: Verify published manifest and running executable replacement
+        shell: pwsh
+        run: |
+          dotnet publish tests/UpdateTests.csproj -c Release -r win-x64 --no-self-contained -p:PublishSingleFile=true -p:AssemblyName=GHelper -o update-probe
+          if ($LASTEXITCODE -ne 0) { throw 'Probe publish failed' }
+          & .\update-probe\GHelper.exe --verify-manifest-release $env:GITHUB_REPOSITORY $env:GITHUB_REPOSITORY_ID

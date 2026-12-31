@@ -1,7 +1,5 @@
 using GHelper.Helpers;
-using System.Net.Http;
 using System.Reflection;
-using System.Text.Json;
 
 namespace GHelper.AutoUpdate;
 
@@ -10,11 +8,11 @@ public class AutoUpdateControl
     readonly SettingsForm settings;
     readonly System.Windows.Forms.Timer timer = new() { Interval = 45000 };
     readonly ReleasePolicy policy;
+    readonly ReleaseClient releases;
     readonly Version current = Assembly.GetExecutingAssembly().GetName().Version;
     readonly string label;
-    static readonly HttpClient client = new() { MaxResponseContentBufferSize = ReleasePolicy.MaxBytes,
-        Timeout = TimeSpan.FromMinutes(2), DefaultRequestHeaders = { { "User-Agent", "GHelper-SkriM" } } };
-    long nextCheck;
+    static readonly System.Net.Http.HttpClient client = ReleaseClient.NewHttpClient();
+    readonly UpdateSchedule schedule = new();
     bool busy, ready;
 
     public AutoUpdateControl(SettingsForm form)
@@ -24,6 +22,7 @@ public class AutoUpdateControl
         string Get(string key) => metadata.FirstOrDefault(a => a.Key == key)?.Value ?? "";
         long.TryParse(Get("UpdateRepositoryId"), out var id);
         policy = new(Get("UpdateRepository"), id);
+        releases = new(client,policy);
         label = "SkriM " + current.ToString(3);
         settings.SetVersionLabel(label + (policy.Configured ? "" : " (local)"));
         timer.Tick += (_, _) => CheckForUpdates();
@@ -36,31 +35,37 @@ public class AutoUpdateControl
 
     async void Check(bool manual)
     {
-        if (!policy.Configured || busy || ready || (!manual && (AppConfig.Is("skip_updates") ||
-            Environment.TickCount64 < nextCheck))) return;
+        if (!policy.Configured || busy || ready || (!manual && AppConfig.Is("skip_updates"))) return;
+        long now=Environment.TickCount64;
+        if(!schedule.Allowed(now,manual))
+        {
+            if(manual && !settings.IsDisposed)
+                settings.SetVersionLabel(label+$" (wait {Math.Ceiling((schedule.NextManual-now)/1000d)}s)");
+            return;
+        }
+        schedule.Started(now);
         busy = true;
         try
         {
             if (manual) settings.SetVersionLabel(label + " …");
-            string api = $"https://api.github.com/repos/{policy.Repository}";
-            using var repo = JsonDocument.Parse(await client.GetStringAsync(api));
-            using var latest = JsonDocument.Parse(await client.GetStringAsync(api + "/releases/latest"));
-            var package = policy.Select(repo.RootElement, latest.RootElement, current);
+            var package=await releases.Latest(current);
             if (package != null)
             {
-                var data = await client.GetByteArrayAsync(package.Url);
-                await Task.Run(() => PortableInstaller.Install(package, data));
+                PortableInstaller.CheckWritable();
+                var data=await releases.Download(package);
+                await Task.Run(() => PortableInstaller.Install(package,data));
                 ready = true;
                 timer.Stop();
                 Logger.WriteLine($"SkriM {package.Version} installed for next start");
             }
-            nextCheck = Environment.TickCount64 + 43200000;
+            schedule.Success(Environment.TickCount64);
             if (!settings.IsDisposed) settings.SetVersionLabel(ready ? $"{package.Version.ToString(3)} ↻" : label + (manual ? " ✓" : ""), ready);
         }
         catch (Exception ex)
         {
-            nextCheck = Environment.TickCount64 + 3600000;
-            Logger.WriteLine("SkriM update failed: " + ex.Message);
+            var delay=(ex as UpdateRateException)?.Delay;
+            schedule.Failed(Environment.TickCount64,delay);
+            Logger.WriteLine("SkriM update failed: " + ex.Message+(delay.HasValue?$"; retry after {Math.Ceiling(delay.Value.TotalSeconds)} seconds":""));
             if (!settings.IsDisposed) settings.SetVersionLabel(label + " !");
         }
         finally { busy = false; }
