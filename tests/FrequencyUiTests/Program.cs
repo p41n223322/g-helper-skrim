@@ -19,6 +19,7 @@ internal static class Program
                 using var font = new Font("Segoe UI",fontPoints);
                 using var form = new RForm { darkTheme=dark,Font=font,AutoScaleMode=AutoScaleMode.None, ClientSize=new Size(width,780),Text="Frequency layout test" };
                 RForm.InitColors(dark);
+                CheckLauncher(form, width);
                 var fixture=new Fixture();
                 using var panel=new FrequencyPanel(()=>{},fixture);
                 form.Controls.Add(panel);
@@ -63,6 +64,31 @@ internal static class Program
             }
         }
         Console.WriteLine("Frequency layout and AC/DC editor checks passed");
+    }
+
+    static void CheckLauncher(RForm form,int width)
+    {
+        using var power=new Panel {Width=width,Height=400};
+        var apply=new Panel {Dock=DockStyle.Top,Padding=new Padding(8),Height=48};
+        var check=new CheckBox {Dock=DockStyle.Top,Text="Apply Power Limits"};
+        apply.Controls.Add(check);
+        power.Controls.Add(apply);
+        power.Controls.Add(new Panel {Dock=DockStyle.Top,Height=90});
+        int opened=0;
+        FrequencyPanel.AddLauncher(power,apply,()=>opened++);
+        form.Controls.Add(power);
+        form.Show();
+        apply.Padding=new Padding(width/32);
+        Application.DoEvents();
+        var button=Find<RButton>(power,"FrequencyLauncher");
+        Check(button.Parent.Top>=apply.Bottom,"Launcher below power settings");
+        Check(button.Left==check.Left && button.Width==check.Width,"Launcher matches checkbox edges");
+        apply.Visible=false;
+        Application.DoEvents();
+        Check(button.Visible && button.Height>=button.Font.Height,"Launcher available without power controls");
+        button.PerformClick();
+        Check(opened==1,"Launcher opens editor exactly once");
+        form.Controls.Remove(power);
     }
 
     static T Find<T>(Control parent,string name) where T:Control =>

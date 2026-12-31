@@ -87,11 +87,7 @@ namespace GHelper
             frequencyPanel = new FrequencyPanel(() => ToggleNavigation(0)) { Visible=false };
             panelSliders.Controls.Add(frequencyPanel);
             panelSliders.Controls.SetChildIndex(frequencyPanel, 0);
-            var frequencyButton = new RButton { Text="CPU frequency limits", Dock=DockStyle.Top,
-                Height=comboBoost.Height + 4, Secondary=true };
-            frequencyButton.Click += (_,_) => ToggleNavigation(3);
-            panelPower.Controls.Add(frequencyButton);
-            panelPower.Controls.SetChildIndex(frequencyButton, panelPower.Controls.IndexOf(panelBoost));
+            FrequencyPanel.AddLauncher(panelPower, panelApplyPower, () => ToggleNavigation(3));
             InitTheme(true);
 
             labelTip.Visible = false;

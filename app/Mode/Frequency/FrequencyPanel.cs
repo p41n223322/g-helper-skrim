@@ -31,6 +31,22 @@ internal sealed class FrequencyPanel : UserControl
     int selected;
     bool loading;
     bool dirty;
+    internal static void AddLauncher(Panel power, Panel apply, Action open)
+    {
+        // Top-docked controls are laid out in reverse z-order. Keep this row
+        // independent so machines without power sliders can still open limits.
+        var row = new Panel { Dock=DockStyle.Top, AutoSize=true, AutoSizeMode=AutoSizeMode.GrowAndShrink, TabIndex=apply.TabIndex+1 };
+        void Align() => row.Padding = new Padding(apply.Padding.Left, 0, apply.Padding.Right, apply.Padding.Bottom);
+        Align();
+        apply.PaddingChanged += (_,_) => Align();
+        var button = new RButton { Name="FrequencyLauncher", Text="CPU frequency limits",
+            Dock=DockStyle.Top, AutoSize=true, Padding=new Padding(2), Secondary=true };
+        button.Click += (_,_) => open();
+        row.Controls.Add(button);
+        power.Controls.Add(row);
+        power.Controls.SetChildIndex(row, 0);
+    }
+
     internal FrequencyPanel(Action back) : this(back,new FrequencyPanelBackend()) { }
 
     internal FrequencyPanel(Action back, IFrequencyPanelBackend backend)
