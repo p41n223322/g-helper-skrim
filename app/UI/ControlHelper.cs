@@ -20,12 +20,14 @@ public static class ControlHelper
     public static void Adjust(RForm container, bool invert = false)
     {
 
-        container.BackColor = RForm.formBack;
-        container.ForeColor = RForm.foreMain;
+        var palette = WindowThemes.For(container);
+        Color[] colors = palette == null ? [RForm.formBack, RForm.foreMain, RForm.buttonMain, RForm.buttonSecond, RForm.borderMain, RForm.borderSecond, RForm.chartMain, RForm.chartGrid] : palette.Select(ColorTranslator.FromHtml).ToArray();
+        container.BackColor = colors[0];
+        container.ForeColor = colors[1];
 
         _invert = invert;
         _darkMode = container.darkTheme;
-        AdjustControls(container.Controls);
+        AdjustControls(container.Controls,colors,palette!=null);
         _invert = false;
 
     }
@@ -56,22 +58,22 @@ public static class ControlHelper
     }
 
 
-    private static void AdjustControls(Control.ControlCollection controls)
+    private static void AdjustControls(Control.ControlCollection controls, Color[] colors, bool custom)
     {
         foreach (Control control in controls)
         {
 
-            AdjustControls(control.Controls);
+            AdjustControls(control.Controls,colors,custom);
 
             var button = control as RButton;
             if (button != null)
             {
-                button.BackColor = button.Secondary ? RForm.buttonSecond : RForm.buttonMain;
-                button.ForeColor = RForm.foreMain;
+                button.BackColor = button.Secondary ? colors[3] : colors[2];
+                button.ForeColor = colors[1];
 
                 button.FlatStyle = FlatStyle.Flat;
                 if (!button.Borderless)
-                    button.FlatAppearance.BorderColor = button.Secondary ? RForm.borderSecond : RForm.borderMain;
+                    button.FlatAppearance.BorderColor = button.Secondary ? colors[5] : colors[4];
 
                 if (button.Image is not null && _invert)
                     button.Image = AdjustImage(button.Image);
@@ -85,55 +87,57 @@ public static class ControlHelper
             var combo = control as RComboBox;
             if (combo != null)
             {
-                combo.BackColor = RForm.buttonMain;
-                combo.ForeColor = RForm.foreMain;
-                combo.BorderColor = RForm.borderMain;
-                combo.ButtonColor = RForm.buttonMain;
-                combo.ArrowColor = RForm.foreMain;
+                combo.BackColor = colors[2];
+                combo.ForeColor = colors[1];
+                combo.BorderColor = colors[4];
+                combo.ButtonColor = colors[2];
+                combo.ArrowColor = colors[1];
             }
             var rNumeric = control as RNumericUpDown;
             if (rNumeric is not null)
             {
                 rNumeric.ApplyTheme(_darkMode);
+                if(custom) { rNumeric.BackColor=colors[2]; rNumeric.ForeColor=colors[1]; }
             }
             else if (control is NumericUpDown numbericUpDown)
             {
-                numbericUpDown.ForeColor = RForm.foreMain;
-                numbericUpDown.BackColor = RForm.buttonMain;
+                numbericUpDown.ForeColor = colors[1];
+                numbericUpDown.BackColor = colors[2];
             }
 
             var rText = control as RTextBox;
             if (rText is not null)
             {
                 rText.ApplyTheme(_darkMode);
+                if(custom) { rText.BackColor=colors[2]; rText.ForeColor=colors[1]; }
             }
 
             var gb = control as GroupBox;
             if (gb != null)
             {
-                gb.ForeColor = RForm.foreMain;
+                gb.ForeColor = colors[1];
             }
 
             var pn = control as Panel;
             if (pn != null && pn.Name.Contains("Header"))
             {
-                pn.BackColor = RForm.buttonSecond;
+                pn.BackColor = colors[3];
             }
 
             var sl = control as Slider;
             if (sl != null)
             {
-                sl.borderColor = RForm.buttonMain;
+                sl.borderColor = colors[2];
             }
 
             var chk = control as CheckBox;
             if (chk != null)
             {
-                if (chk.BackColor != RForm.formBack)
+                if (chk.BackColor != colors[0])
                 {
-                    chk.BackColor = RForm.buttonSecond;
+                    chk.BackColor = colors[3];
                     if (chk is RCheckBox)
-                        chk.FlatAppearance.BorderColor = RForm.borderSecond;
+                        chk.FlatAppearance.BorderColor = colors[5];
                 }
                 SetWindowTheme(chk.Handle, _darkMode ? "DarkMode_Explorer" : "Explorer", null);
             }
@@ -141,24 +145,24 @@ public static class ControlHelper
             var chart = control as Chart;
             if (chart != null)
             {
-                chart.BackColor = RForm.chartMain;
-                chart.ChartAreas[0].BackColor = RForm.chartMain;
+                chart.BackColor = colors[6];
+                chart.ChartAreas[0].BackColor = colors[6];
 
-                chart.ChartAreas[0].AxisX.TitleForeColor = RForm.foreMain;
-                chart.ChartAreas[0].AxisY.TitleForeColor = RForm.foreMain;
+                chart.ChartAreas[0].AxisX.TitleForeColor = colors[1];
+                chart.ChartAreas[0].AxisY.TitleForeColor = colors[1];
 
-                chart.ChartAreas[0].AxisX.LabelStyle.ForeColor = RForm.foreMain;
-                chart.ChartAreas[0].AxisY.LabelStyle.ForeColor = RForm.foreMain;
+                chart.ChartAreas[0].AxisX.LabelStyle.ForeColor = colors[1];
+                chart.ChartAreas[0].AxisY.LabelStyle.ForeColor = colors[1];
 
-                chart.ChartAreas[0].AxisX.MajorTickMark.LineColor = RForm.foreMain;
-                chart.ChartAreas[0].AxisY.MajorTickMark.LineColor = RForm.foreMain;
+                chart.ChartAreas[0].AxisX.MajorTickMark.LineColor = colors[1];
+                chart.ChartAreas[0].AxisY.MajorTickMark.LineColor = colors[1];
 
-                chart.ChartAreas[0].AxisX.MajorGrid.LineColor = RForm.chartGrid;
-                chart.ChartAreas[0].AxisY.MajorGrid.LineColor = RForm.chartGrid;
-                chart.ChartAreas[0].AxisX.LineColor = RForm.chartGrid;
-                chart.ChartAreas[0].AxisY.LineColor = RForm.chartGrid;
+                chart.ChartAreas[0].AxisX.MajorGrid.LineColor = colors[7];
+                chart.ChartAreas[0].AxisY.MajorGrid.LineColor = colors[7];
+                chart.ChartAreas[0].AxisX.LineColor = colors[7];
+                chart.ChartAreas[0].AxisY.LineColor = colors[7];
 
-                chart.Titles[0].ForeColor = RForm.foreMain;
+                chart.Titles[0].ForeColor = colors[1];
 
             }
 

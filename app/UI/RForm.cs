@@ -117,6 +117,8 @@ namespace GHelper.UI
 
             InitColors(darkTheme);
 
+            if (firstInit) WindowThemes.Attach(this);
+
             if (setDPI)
                 ControlHelper.Resize(this);
 

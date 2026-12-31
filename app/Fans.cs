@@ -903,10 +903,10 @@ namespace GHelper
             chart.ChartAreas[0].AxisX.LabelStyle.Font = _axisFont;
             chart.ChartAreas[0].AxisX.LabelStyle.Angle = 0;
 
-            chart.ChartAreas[0].AxisX.MajorGrid.LineColor = chartGrid;
-            chart.ChartAreas[0].AxisY.MajorGrid.LineColor = chartGrid;
-            chart.ChartAreas[0].AxisX.LineColor = chartGrid;
-            chart.ChartAreas[0].AxisY.LineColor = chartGrid;
+            chart.ChartAreas[0].AxisX.MajorGrid.LineColor = WindowThemes.Get(this,7,chartGrid);
+            chart.ChartAreas[0].AxisY.MajorGrid.LineColor = WindowThemes.Get(this,7,chartGrid);
+            chart.ChartAreas[0].AxisX.LineColor = WindowThemes.Get(this,7,chartGrid);
+            chart.ChartAreas[0].AxisY.LineColor = WindowThemes.Get(this,7,chartGrid);
 
             SetAxis(chart, device);
 

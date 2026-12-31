@@ -169,8 +169,8 @@ namespace GHelper.UI
         {
             base.OnPaint(e);
 
-            Brush brushAccent = new SolidBrush(accentColor);
-            Brush brushEmpty = new SolidBrush(RForm.chartGrid);
+            Brush brushAccent = new SolidBrush(WindowThemes.Get(this,8,accentColor));
+            Brush brushEmpty = new SolidBrush(WindowThemes.Get(this,7,RForm.chartGrid));
             Brush brushBorder = new SolidBrush(borderColor);
 
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -194,7 +194,7 @@ namespace GHelper.UI
 
             if (_tickAlpha >= 1 && supportedValues.Count > 0)
             {
-                Brush brushMark = new SolidBrush(Color.FromArgb((int)_tickAlpha, RForm.foreMain));
+                Brush brushMark = new SolidBrush(Color.FromArgb((int)_tickAlpha, WindowThemes.Get(this,1,RForm.foreMain)));
                 float tickW = Math.Max(1f, _barSize.Height / 4);
                 float tickH = 0.75f * _barSize.Height;
                 float gap = 0.5f * _barSize.Height;

@@ -12,6 +12,8 @@ internal static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         var output=args.Length>0?args[0]:Path.Combine(AppContext.BaseDirectory,"previews");
         Directory.CreateDirectory(output);
+        WindowThemes.StorageFolder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        CheckThemes(output);
         foreach (bool dark in new[]{true,false})
         {
             foreach (var (width, fontPoints) in new[]{(250,9f),(290,9f),(360,12f),(500,14f)})
@@ -66,6 +68,63 @@ internal static class Program
         Console.WriteLine("Frequency layout and AC/DC editor checks passed");
     }
 
+    sealed class Fans : RForm {}
+    sealed class Extra : RForm {}
+    static void CheckThemes(string output)
+    {
+        RForm.InitColors(true);
+        var original=WindowThemes.Book;
+        var colors=ThemeBook.Default;
+        colors[0]="#282139";
+        colors[1]="#EEF2FF";
+        var a=new ThemeBook().With("Fans",colors);
+        var b=a.With(null,colors);
+        Check(a.Items.Count==1 && b.Items.Count==11,"Single and bulk themes");
+        var temp=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            string path=Path.Combine(temp,"test.json");
+            a.Write(path);
+            Check(ThemeBook.Read(path).Items["Fans"].SequenceEqual(colors),"Theme collection round trip");
+            new ThemeBook{Palette=colors}.Write(path);
+            Check(ThemeBook.Read(path,true).Palette!.SequenceEqual(colors),"Single palette round trip");
+            File.WriteAllText(path,File.ReadAllText(path).Replace("#282139","invalid"));
+            bool rejected=false;
+            try{ThemeBook.Read(path,true);}catch(InvalidDataException){rejected=true;}
+            Check(rejected,"Reject invalid colors");
+            using var fans=new Fans {Width=380,Height=240,darkTheme=true};
+            using var extra=new Extra {Width=380,Height=240,darkTheme=true};
+            var fill=new Panel{Dock=DockStyle.Fill};
+            fans.Controls.Add(fill);
+            WindowThemes.Attach(fans);
+            WindowThemes.Attach(fans);
+            fans.Show();extra.Show();
+            WindowThemes.Commit(a,false);
+            Check(fans.BackColor.ToArgb()==ThemeBook.ColorAt(colors,0).ToArgb() && extra.BackColor==RForm.formBack,"Independent windows");
+            Check(fans.Controls.Find("ThemeBar",false).Length==1 && fill.Bottom<=fans.Controls["ThemeBar"].Top,"Theme button clear of content");
+            WindowThemes.Commit(b,true);
+            Check(extra.BackColor.ToArgb()==fans.BackColor.ToArgb(),"Apply across open windows");
+            WindowThemes.Commit(ThemeBook.Read(WindowThemes.Backup),true);
+            Check(extra.BackColor==RForm.formBack && WindowThemes.Book.Items.Count==1,"Undo bulk theme change");
+            using var editor=new ThemeEditor("Fans");
+            editor.Show();
+            Application.DoEvents();
+            var list=Find<ListBox>(editor,"ThemeWindows");
+            Check(list.SelectedIndex==1 && list.Items.Count==11,"Editor opens on requested window");
+            Check(Find<TextBox>(editor,"Color0").Text==colors[0],"Loads window color");
+            list.SelectedIndex=0;
+            Application.DoEvents();
+            Check(Find<TextBox>(editor,"Color0").Text==ThemeBook.Default[0],"Switch to default window");
+            using var image=new Bitmap(editor.Width,editor.Height);
+            editor.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
+            image.Save(Path.Combine(output,"theme-editor.png"),ImageFormat.Png);
+            editor.Close();
+            WindowThemes.Commit(original,false);
+            Console.WriteLine("Theme isolation, backup, file and editor checks passed");
+        }
+        finally {Directory.Delete(temp,true);}
+    }
     static void CheckLauncher(RForm form,int width)
     {
         using var power=new Panel {Width=width,Height=400};

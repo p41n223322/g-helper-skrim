@@ -238,9 +238,9 @@ internal sealed class FrequencyPanel : UserControl
 
     void RefreshReadings()
     {
-        Color header=RForm.buttonSecond.IsEmpty?SystemColors.ControlLight:RForm.buttonSecond;
-        Color highlighted=RForm.borderMain.IsEmpty?SystemColors.ControlLight:RForm.borderMain;
-        Color regular=RForm.buttonMain.IsEmpty?BackColor:RForm.buttonMain;
+        Color header=RForm.buttonSecond.IsEmpty?SystemColors.ControlLight:WindowThemes.Get(this,3,RForm.buttonSecond);
+        Color highlighted=RForm.borderMain.IsEmpty?SystemColors.ControlLight:WindowThemes.Get(this,5,RForm.borderMain);
+        Color regular=RForm.buttonMain.IsEmpty?BackColor:WindowThemes.Get(this,2,RForm.buttonMain);
         foreach(var h in headers)h.BackColor=header;
         separator.BackColor=statusSeparator.BackColor=highlighted;
         for(int r=0;r<3;r++)

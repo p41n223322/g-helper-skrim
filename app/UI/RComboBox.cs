@@ -54,7 +54,7 @@ namespace GHelper.UI
             }
 
             bool selected = (e.State & DrawItemState.Selected) != 0;
-            Color bg = selected ? RForm.borderMain : BackColor;
+            Color bg = selected ? WindowThemes.Get(this,5,RForm.borderMain) : BackColor;
             Color fg = ForeColor;
 
             using (var bgBrush = new SolidBrush(bg))

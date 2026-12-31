@@ -195,7 +195,7 @@ namespace GHelper
             buttonReset.Left = pic ? resetLeft : buttonPicture.Left;
 
             panelMain.PerformLayout();
-            ClientSize = new Size(ClientSize.Width, panelMain.Height + panelPower.Height + Padding.Vertical);
+            ClientSize = new Size(ClientSize.Width, panelMain.Height + panelPower.Height + Padding.Vertical + (Controls["ThemeBar"]?.Height ?? 0));
             FormPosition();
 
             VisualisePicture();

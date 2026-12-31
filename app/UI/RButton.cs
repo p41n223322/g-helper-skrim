@@ -121,6 +121,7 @@ namespace GHelper.UI
                 Region = new Region(pathSurface);
                 pevent.Graphics.DrawPath(penSurface, pathSurface);
 
+                Color activeBorder = borderColor == RForm.colorStandard ? WindowThemes.Get(this,8,borderColor) : borderColor;
                 bool drawActive = Enabled && !Borderless && activated && borderColor.A > 0;
                 bool drawRest = Enabled && !Borderless && !activated && FlatAppearance.BorderColor.A > 0 && !RForm.flatTheme;
 
@@ -128,8 +129,8 @@ namespace GHelper.UI
                 {
                     Rectangle borderRect = new Rectangle(border, border, rectSurface.Width - 2 * border, rectSurface.Height - 2 * border);
 
-                    Color bgTop = Color.FromArgb(ActiveBgTopAlpha, borderColor);
-                    Color bgTransparent = Color.FromArgb(0, borderColor);
+                    Color bgTop = Color.FromArgb(ActiveBgTopAlpha, activeBorder);
+                    Color bgTransparent = Color.FromArgb(0, activeBorder);
                     float bgEndPos = ActiveBgEndFraction;
 
                     using (GraphicsPath bgPath = GetFigurePath(borderRect, radius))
@@ -147,7 +148,7 @@ namespace GHelper.UI
                             pevent.Graphics.FillPath(bgBrush, bgPath);
                     }
 
-                    ControlHelper.DrawGradientBorder(pevent.Graphics, borderRect, borderColor, radius, border, PenAlignment.Outset, RForm.flatTheme ? 0f : ActiveTopLighten);
+                    ControlHelper.DrawGradientBorder(pevent.Graphics, borderRect, activeBorder, radius, border, PenAlignment.Outset, RForm.flatTheme ? 0f : ActiveTopLighten);
                 }
                 else if (drawRest)
                 {
