@@ -29,6 +29,9 @@ internal static class Program
                 CheckGrid(grid,fixture,FrequencySource.AC);
                 var selector=Find<RComboBox>(panel,"FrequencyProfile");
                 Check(selector.SelectedIndex==1,"Initial Balanced selection");
+                Check(selector.ItemHeight>=selector.Font.Height,"Dropdown text fits vertically");
+                var import=Find<RButton>(panel,"FrequencyImport");
+                Check(import.Height>=import.Font.Height+6,"Import action text fits vertically");
                 Find<RButton>(panel,"FrequencyDC").PerformClick();
                 Application.DoEvents();
                 CheckGrid(grid,fixture,FrequencySource.DC);

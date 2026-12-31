@@ -7,13 +7,13 @@ internal sealed class FrequencyPanel : UserControl
     readonly IFrequencyPanelBackend backend;
     readonly RButton ac = new() { Name="FrequencyAC", Text="AC", AccessibleName="AC adapter", BorderColor=RForm.colorStandard };
     readonly RButton dc = new() { Name="FrequencyDC", Text="Battery", AccessibleName="Battery DC", BorderColor=RForm.colorStandard };
-    readonly RComboBox profiles = new() { Name="FrequencyProfile", DropDownStyle=ComboBoxStyle.DropDownList };
+    readonly RComboBox profiles = new() { Name="FrequencyProfile", DropDownStyle=ComboBoxStyle.DropDownList, NativeHeight=true };
     readonly Label[,] cells = new Label[3,4];
     readonly RTextBox[] fields = [new(),new(),new()];
     readonly Label active = new() { AutoSize=true };
     readonly Label windows = new() { AutoSize=true };
     readonly Label status = new() { Name="FrequencyStatus", AutoSize=true };
-    readonly RButton import = new() { Text="Import existing presets", Secondary=true };
+    readonly RButton import = new() { Name="FrequencyImport", Text="Import existing presets", Secondary=true, AutoSize=true, Padding=new Padding(2) };
     readonly RButton save = new() { Text="Save / Apply", BorderColor=RForm.colorStandard };
     readonly RButton reset = new() { Text="Reset all AC", Secondary=true };
     readonly System.Windows.Forms.Timer timer = new() { Interval=1500 };
@@ -152,6 +152,8 @@ internal sealed class FrequencyPanel : UserControl
         for(int r=0;r<3;r++)editor.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         editor.RowCount=3;
         foreach(var f in fields)f.MinimumSize=new Size(0,Font.Height+7);
+        profiles.ItemHeight=Font.Height+4;
+        import.MinimumSize=new Size(0,Font.Height+10);
         var old=boldFont;
         boldFont=new Font(Font,FontStyle.Bold);
         heading.Font=editHeading.Font=boldFont;
