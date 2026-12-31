@@ -241,21 +241,6 @@ public static class AppConfig
         Write();
     }
 
-    public static void Set(string name, Color[] colors)
-    {
-        Set(name, string.Join(",", colors.Select(c => c.ToArgb().ToString("x8"))));
-    }
-
-    public static Color[] GetColors(string name, int count, Color fill)
-    {
-        Color[] colors = Enumerable.Repeat(fill, count).ToArray();
-        string[] stored = GetString(name)?.Split(',') ?? [];
-        for (int i = 0; i < count && i < stored.Length; i++)
-            if (int.TryParse(stored[i], System.Globalization.NumberStyles.HexNumber, null, out int argb))
-                colors[i] = Color.FromArgb(argb);
-        return colors;
-    }
-
     public static void Remove(string name)
     {
         lock (configLock) config.Remove(name);
@@ -422,7 +407,7 @@ public static class AppConfig
 
     public static bool IsFNNumpad()
     {
-        return IsTUF() && !ContainsModel("FA401W");
+        return IsTUF() && !ContainsModel("FA401");
     }
 
     public static bool IsProArt()
@@ -485,11 +470,6 @@ public static class AppConfig
     public static bool IsSleepBacklight()
     {
         return ContainsModel("FA617") || ContainsModel("FX507") || ContainsModel("FA507") || ContainsModel("FA401");
-    }
-
-    public static bool IsNoBacklightSave()
-    {
-        return ContainsModel("FA401K");
     }
 
     public static bool IsAnimeMatrix()
@@ -574,7 +554,7 @@ public static class AppConfig
 
     public static bool IsNoDirectRGB()
     {
-        return ContainsModel("GA503") || ContainsModel("GU502") || IsSlash();
+        return ContainsModel("GA503") || ContainsModel("G533Q") || ContainsModel("GU502") || IsSlash();
     }
 
     public static bool IsStrixNumpad()
@@ -639,7 +619,7 @@ public static class AppConfig
 
     public static bool DynamicBoost15()
     {
-        return ContainsModel("FX507ZC4") || ContainsModel("GA403UM") || ContainsModel("GA403UH") || ContainsModel("GU605CP") || ContainsModel("FX608J") || ContainsModel("FX608L") || ContainsModel("FA608U") || ContainsModel("FA608P") ||
+        return ContainsModel("FX507ZC4") || ContainsModel("GA403UM") || ContainsModel("GU605CP") || ContainsModel("FX608J") || ContainsModel("FX608L") || ContainsModel("FA608U") || ContainsModel("FA608P") ||
         ContainsModel("FA401K") || ContainsModel("FA401UM") || ContainsModel("FA401UH") ||
         ContainsModel("GA403GM") || ContainsModel("GU405AM") || ContainsModel("GU405AP") || ContainsModel("GU606AM") || ContainsModel("GU606AP");
     }
@@ -816,7 +796,7 @@ public static class AppConfig
 
     public static bool IsForceMiniled()
     {
-        return ContainsModel("G834JYR") || ContainsModel("G834JZR") || ContainsModel("G634JZR") || ContainsModel("G634JYR") || ContainsModel("G835L") || ContainsModel("G635L") || Is("force_miniled");
+        return ContainsModel("G834JYR") || ContainsModel("G834JZR") || ContainsModel("G634JZR") || ContainsModel("G835L") || ContainsModel("G635L") || Is("force_miniled");
     }
 
     public static bool IsKeystone()

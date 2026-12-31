@@ -1,0 +1,34 @@
+using GHelper.AutoUpdate;
+using System.Text.Json;
+using System.Security.Cryptography;
+
+var policy = new ReleasePolicy("example/test", 123);
+var repo = JsonSerializer.SerializeToElement(new { id = 123, full_name = policy.Repository });
+byte[] data = [1,2,3];
+var version = new Version(0,291,1,0);
+var release = JsonSerializer.Serialize(new {
+    draft = false, prerelease = false, tag_name = "skrim-v0.291.2",
+    assets = new[] {new { name="GHelper.exe", size=3, state="uploaded",
+        uploader=new { login="github-actions[bot]" },
+        browser_download_url="https://github.com/example/test/releases/download/skrim-v0.291.2/GHelper.exe",
+        digest="sha256:" + Convert.ToHexString(SHA256.HashData(data)) }}
+});
+ReleasePolicy.Package Read(string json, Version v) => policy.Select(repo, JsonSerializer.Deserialize<JsonElement>(json), v);
+void Reject(Action act)
+{
+    try { act(); } catch (InvalidDataException) { return; }
+    throw new Exception("Invalid release accepted");
+}
+var pkg = Read(release, version);
+pkg.Verify(data);
+if (pkg.Version != new Version(0,291,2,0) || Read(release,pkg.Version)!=null || Read(release,new Version(1,0,0,0))!=null ||
+    Read(release.Replace("false","true"),version)!=null || Read(release.Replace("skrim-v","v"),version)!=null ||
+    new ReleasePolicy("seerge/g-helper",123).Configured || new ReleasePolicy("",0).Configured) throw new Exception("Version or channel");
+Reject(()=>pkg.Verify([1,2,4]));
+Reject(()=>pkg.Verify([1,2]));
+Reject(()=>Read(release.Replace("github.com","example.org"),version));
+Reject(()=>Read(release.Replace("github-actions","other"),version));
+Reject(()=>Read(release.Replace("sha256:",""),version));
+policy = new("example/test",456);
+Reject(()=>Read(release,version));
+Console.WriteLine("Update policy checks passed");

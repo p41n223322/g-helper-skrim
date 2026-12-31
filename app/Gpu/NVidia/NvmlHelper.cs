@@ -27,7 +27,7 @@ public static class NvmlHelper
         {
             int rc = nvmlInit_v2();
             _init = rc == NVML_SUCCESS;
-            if (!_init) Logger.WriteLine($"NVML Init: {rc}");
+            Logger.WriteLine($"NVML Init: {rc}");
         }
         catch (Exception e)
         {
@@ -65,7 +65,6 @@ public static class NvmlHelper
                 return mW / 1000f;
             }
             catch { return null; }
-            finally { Shutdown(); }
         }
     }
 
@@ -84,7 +83,6 @@ public static class NvmlHelper
                 return ((long)(mem.used / MB), (long)(mem.total / MB));
             }
             catch { return null; }
-            finally { Shutdown(); }
         }
     }
 
@@ -96,7 +94,7 @@ public static class NvmlHelper
             try
             {
                 int rc = nvmlShutdown();
-                if (rc != NVML_SUCCESS) Logger.WriteLine($"NVML Shutdown: {rc}");
+                Logger.WriteLine($"NVML Shutdown: {rc}");
             }
             catch { }
             _init = false;

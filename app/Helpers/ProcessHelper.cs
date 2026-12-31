@@ -239,9 +239,9 @@ namespace GHelper.Helpers
             }
 
             watch.Stop();
-            cmd.WaitForExit();
             Logger.WriteLine(name + " " + args);
-            Logger.WriteLine(watch.ElapsedMilliseconds + " ms, exit " + cmd.ExitCode + ": " + result);
+            Logger.WriteLine(watch.ElapsedMilliseconds + " ms: " + result);
+            cmd.WaitForExit();
 
             return result;
         }

@@ -539,8 +539,6 @@ namespace GHelper.Peripherals
             DetectMouse(new TUFGamingMiniMikuWired());
             DetectMouse(new Pugio());
             DetectMouse(new MD200());
-            DetectMouse(new MD301());
-            DetectMouse(new MD301Wired());
             DetectMouse(new BalteusQi());
             DetectMouse(new Balteus());
             DetectMouse(new BulwarkDock());
@@ -577,13 +575,11 @@ namespace GHelper.Peripherals
             DetectKeyboard(new FalchionWireless());
             DetectKeyboard(new FalchionRX());
             DetectKeyboard(new FalchionAceHFX());
-            DetectKeyboard(new FalchionAce75HE());
             DetectKeyboard(new FalchionAce());
             DetectKeyboard(new TUFK1());
             DetectKeyboard(new TUFK3());
             DetectKeyboard(new TUFK3GenII());
             DetectKeyboard(new TUFK3GenIIMiku());
-            DetectKeyboard(new TUFK3GenIIMikuTG());
             DetectKeyboard(new TX98());
             DetectKeyboard(new ClaymoreII());
         }
@@ -838,10 +834,7 @@ namespace GHelper.Peripherals
             DetectAllAsusMice();
             DetectAllAsusKeyboards();
             DetectAllAsusHeadsets();
-            if (AppConfig.IsDetachableKeyboard()) {
-                Program.inputDispatcher.Init();
-                Input.InputDispatcher.InitFNLock();
-            }
+            if (AppConfig.IsDetachableKeyboard()) Program.inputDispatcher.Init();
             XGM.Init();
         }
     }

@@ -2,7 +2,6 @@
 using GHelper.Helpers;
 using GHelper.Input;
 using GHelper.Peripherals;
-using GHelper.Peripherals.Keyboard;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
@@ -59,7 +58,6 @@ namespace GHelper.USB
         ZONETEST = 25,
         AUDIO = 26,
         AUDIOPULSE = 27,
-        CUSTOM = 28,
     }
 
     public enum AuraSpeed : int
@@ -85,7 +83,6 @@ namespace GHelper.USB
         static byte[] MESSAGE_SET = { AsusHid.AURA_ID, 0xb5, 0, 0, 0 };
 
         static readonly int AURA_ZONES = 8;
-        const byte LED_COUNT = 178;
 
         private static AuraMode mode = AuraMode.AuraStatic;
         private static AuraSpeed speed = AuraSpeed.Normal;
@@ -111,7 +108,6 @@ namespace GHelper.USB
         public static bool IsBacklightDetected => BacklightType != AuraBacklightType.Unknown;
 
         static bool isStrix4Zone = false;
-        static bool isIso = false;
         static bool isStrixNumpad = AppConfig.IsStrixNumpad();
         static bool isStrix4ZoneFlipped = AppConfig.IsStrix4ZoneFlipped();
 
@@ -122,7 +118,6 @@ namespace GHelper.USB
         public static bool HasLogo { get; private set; }
         public static bool HasLightbar { get; private set; }
         public static bool HasRearglow { get; private set; }
-        public static bool HasWheel { get; private set; }
         static bool hasRearStrip = false;
         public static bool IsOldStrix { get; private set; }
 
@@ -212,8 +207,6 @@ namespace GHelper.USB
                 modes[AuraMode.GRADIENT] = "Gradient";
                 modes[AuraMode.ZONETEST] = "Zone Test";
             }
-
-            if ((isStrixKb && !AppConfig.IsNoDirectRGB()) || KeyLayoutName is not null) modes[AuraMode.CUSTOM] = "Custom";
 
             return modes;
         }
@@ -379,13 +372,11 @@ namespace GHelper.USB
             IsOldStrix = feat1 == 0 && AppConfig.IsStrix();
             if (IsOldStrix) feat1 = FEAT1_LOGO | FEAT1_LIGHTBAR;
             HasLogo = (feat1 & FEAT1_LOGO) != 0 || AppConfig.IsZ13();
-            HasLightbar = (feat1 & (FEAT1_LIGHTBAR | FEAT1_LOGO)) != 0;
+            HasLightbar = (feat1 & FEAT1_LIGHTBAR) != 0;
             HasRearglow = (feat1 & (FEAT1_REARGLOW | FEAT1_VCUT)) != 0;
             hasRearStrip = (feat1 & FEAT1_REARGLOW) != 0;
-            HasWheel = (feat2 & FEAT2_RGB_WHEEL) != 0;
 
             isStrix4Zone = BacklightType == AuraBacklightType.MultiZone;
-            isIso = layout == 0x02;
 
             if (typeByte != 0x00 && (feat2 & FEAT2_ONE_ZONE_RED_EFFECT) != 0) isWhite = true;
         }
@@ -411,11 +402,6 @@ namespace GHelper.USB
         }
 
 
-        public static void ApplyWheel()
-        {
-            if (HasWheel) AsusHid.Write([AsusHid.AURA_ID, 0xBA, 0xC6, 0x64], "Wheel");
-        }
-
         public static void SleepBrightness()
         {
             if (!AppConfig.IsSleepBacklight() || !AppConfig.Is("keyboard_sleep")) ApplyBrightness(0, "Sleep");
@@ -432,7 +418,7 @@ namespace GHelper.USB
             {
                 if (!backlight) initDirect = true;
                 backlight = true;
-                if (Mode == AuraMode.GRADIENT || Mode == AuraMode.CUSTOM) ApplyAura();
+                if (Mode == AuraMode.GRADIENT) ApplyAura();
             }
         }
 
@@ -655,7 +641,7 @@ namespace GHelper.USB
 
         };
 
-        public static void ApplyDirect(Color[] color, bool init = false, bool keys = false)
+        public static void ApplyDirect(Color[] color, bool init = false)
         {
             if (color is { Length: > 0 })
             {
@@ -672,7 +658,7 @@ namespace GHelper.USB
             }
 
             const byte keySet = 167;
-            const byte ledCount = LED_COUNT;
+            const byte ledCount = 178;
             const ushort mapSize = 3 * ledCount;
             const byte ledsPerPacket = 16;
             const byte rearCount = 39;
@@ -692,7 +678,7 @@ namespace GHelper.USB
             if (init || initDirect)
             {
                 initDirect = false;
-                AsusHid.SetFeatureAura(new byte[] { AsusHid.AURA_ID, 0xBC, (byte)(isStrix4Zone && !IsOldStrix ? 1 : 0) });
+                AsusHid.SetFeatureAura(new byte[] { AsusHid.AURA_ID, 0xBC, (byte)(IsOldStrix || AppConfig.IsS17() ? 0 : 1) });
                 Thread.Sleep(50);
             }
 
@@ -700,17 +686,7 @@ namespace GHelper.USB
 
             if (!isStrix4Zone) // per key
             {
-                if (keys)
-                {
-                    for (int i = 0; i < ledCount; i++)
-                    {
-                        if (i == 168 || i == 175) continue;
-                        keyBuf[3 * i] = color[i].R;
-                        keyBuf[3 * i + 1] = color[i].G;
-                        keyBuf[3 * i + 2] = color[i].B;
-                    }
-                }
-                else for (int ledIndex = 0; ledIndex < packetMap.Count(); ledIndex++)
+                for (int ledIndex = 0; ledIndex < packetMap.Count(); ledIndex++)
                 {
                     ushort offset = (ushort)(3 * packetMap[ledIndex]);
                     byte zone = isStrixNumpad ? packetZoneNumpad[ledIndex] : packetZone[ledIndex];
@@ -734,7 +710,6 @@ namespace GHelper.USB
                     AsusHid.SetFeatureAura(buffer);
                     Thread.Sleep(1);
                 }
-                if (keys && AppConfig.ContainsModel("G835")) AsusHid.SetFeatureAura(new byte[] { AsusHid.AURA_ID, 0xBC, 0x02, 0x01, 0, 0, 0, 0, 0 }.Concat(new byte[] { 176, 176, 174, 173, 173, 172, 171, 171, 170, 169, 169, 177 }.SelectMany(id => keyBuf.Skip(3 * id).Take(3))).ToArray());
             }
 
             buffer[4] = 0x04;
@@ -788,42 +763,6 @@ namespace GHelper.USB
                 AsusHid.SetFeatureAura(buffer);
                 Thread.Sleep(1);
             }
-        }
-
-        static string? KeyLayoutName => AppConfig.GetString("aura_layout");
-
-        static bool LampLayout => AsusLampArray.Available && KeyLayoutName is null;
-
-        static int KeyTargets => LampLayout ? AsusLampArray.LampCount : isStrix4Zone ? AURA_ZONES : LED_COUNT;
-
-        public static (List<KeyDef[]> Rows, int[] Targets) KeyLayout()
-        {
-            var layout = AuraKeyboardLayouts.Laptop(KeyLayoutName, isIso);
-            if (!HasLightbar) layout = layout with { Rows = layout.Rows.Where(r => r.Any(d => d.Name != "Lightbar")).ToList() };
-
-            if (LampLayout)
-            {
-                var lamps = AsusLampArray.Lamps();
-                if (!HasLogo) lamps = lamps.Select(l => (l.X, l.Y, l.Usage, l.Purpose & ~0x04)).ToArray();
-                return AuraKeyboardLayouts.MapLamps(layout, lamps) ?? AuraKeyboardLayouts.FromLamps(lamps);
-            }
-
-            return (layout.Rows, isStrix4Zone ? AuraKeyboardLayouts.Zones(layout.Rows) : Array.ConvertAll(layout.LedIds, id => (int)id));
-        }
-
-        public static Color[] KeyColors() => AppConfig.GetColors("aura_keys", KeyTargets, Color1);
-
-        public static void StoreKeyColors(Color[] colors) => AppConfig.Set("aura_keys", colors);
-
-        public static void ApplyKeyColors(Color[] colors, bool init = false)
-        {
-            if (LampLayout)
-            {
-                if (backlight) AsusLampArray.SetLamps(colors);
-                return;
-            }
-
-            ApplyDirect(colors, init, true);
         }
 
         public static void ApplyDirectLightbar(Color[] color)
@@ -988,12 +927,6 @@ namespace GHelper.USB
             if (Mode == AuraMode.ZONETEST)
             {
                 CustomRGB.ApplyZoneTest();
-                return;
-            }
-
-            if (Mode == AuraMode.CUSTOM)
-            {
-                CustomRGB.ApplyKeys();
                 return;
             }
 
@@ -1193,13 +1126,6 @@ namespace GHelper.USB
                 ApplyDirectLightbar(colors);
             }
 
-            public static void ApplyKeys()
-            {
-                Color[] colors = KeyColors();
-                ApplyKeyColors(colors, true);
-                ApplyKeyColors(colors);
-            }
-
             public static void ApplyGPUColor(int gpuMode = -1)
             {
                 if ((AuraMode)AppConfig.Get("aura_mode") != AuraMode.GPUMODE) return;
@@ -1298,7 +1224,7 @@ namespace GHelper.USB
                     AmbientData.Colors[7].RGB = ColorUtils.HSV.UpSaturation(screeb_pxl.GetPixel(3, 1)); // right bck
 
                     for (int i = 0; i < 4; i++) // keyboard
-                        AmbientData.Colors[i].RGB = ColorDim(ColorUtils.HSV.UpSaturation(screeb_pxl.GetPixel(i, 0)));
+                        AmbientData.Colors[i].RGB = ColorUtils.HSV.UpSaturation(screeb_pxl.GetPixel(i, 0));
                 }
                 else
                 {
