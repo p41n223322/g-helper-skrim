@@ -222,6 +222,7 @@ namespace GHelper
             if (AppConfig.IsOverlay())
                 hardwareOverlay?.StartOverlay();
 
+            Mode.Frequency.FrequencyMonitor.Start();
             Application.ApplicationExit += OnExit;
             Application.Run();
         }
@@ -468,6 +469,7 @@ namespace GHelper
 
         static void OnExit(object sender, EventArgs e)
         {
+            Mode.Frequency.FrequencyMonitor.Stop();
             if (trayIcon is not null)
             {
                 trayIcon.Visible = false;

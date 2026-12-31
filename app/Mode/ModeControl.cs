@@ -48,6 +48,7 @@ namespace GHelper.Mode
         static System.Timers.Timer modeToggleTimer = default!;
         static CancellationTokenSource _modeCts = new();
         static Task _modeTask = Task.CompletedTask;
+        internal static bool FrequencyModePending => !_modeTask.IsCompleted;
 
         public ModeControl()
         {
@@ -128,6 +129,7 @@ namespace GHelper.Mode
             settings.ShowMode(mode);
 
             Modes.SetCurrent(mode);
+            Frequency.FrequencyMonitor.Changed();
 
 
             _modeCts.Cancel();

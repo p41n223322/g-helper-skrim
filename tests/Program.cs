@@ -32,6 +32,7 @@ Reject(()=>Read(release.Replace("sha256:",""),version));
 policy = new("example/test",456);
 Reject(()=>Read(release,version));
 Console.WriteLine("Update policy checks passed");
+FrequencyTests.Run();
 
 // In CI this test host is published as a disposable, running GHelper.exe.
 // Read an actual release but never start it or touch hardware on the runner.

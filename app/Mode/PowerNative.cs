@@ -145,6 +145,7 @@ namespace GHelper.Mode
 
             PowerSetActiveScheme(IntPtr.Zero, activeSchemeGuid);
 
+            Frequency.FrequencyMonitor.Changed();
             Logger.WriteLine("Boost " + boost);
         }
 
@@ -157,6 +158,7 @@ namespace GHelper.Mode
 
         public static void SetPowerMode(string scheme)
         {
+            Frequency.FrequencyMonitor.Changed();
 
             if (scheme == PLAN_HIGH_PERFORMANCE)
             {

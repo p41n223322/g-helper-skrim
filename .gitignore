@@ -374,3 +374,7 @@ app/*.lscache
 config.json
 *.previous
 *.log
+
+frequency-limits.json*
+presets.ini*
+limit-monitor.log*

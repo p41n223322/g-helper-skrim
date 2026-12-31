@@ -17,3 +17,13 @@ A curved arrow means the new build is ready for the next start. An exclamation m
 Run dotnet run --project tests/UpdateTests.csproj with .NET SDK 10. Run SkriM release on the public repository's default branch with an increasing three-part version. The workflow injects the repository name and ID. Local builds without these values ignore updates.
 
 Before general use, test consecutive releases on Windows in a separate trusted folder, check that the first process remains running, restart, verify the displayed version and test restoring the backup. No user configurations or performance logs belong in this repository.
+
+## CPU frequency limits (0.291.2)
+
+Open Fans + Power → CPU → CPU frequency limits. AC and Battery each have a separate set of Silent, Balanced and Turbo targets, with MAX, MAX1 and MAX2 in MHz. Zero is unlimited. The selected editor profile is independent of the currently active profile; the Windows readout shows the active plan for the selected power source.
+
+No targets are enabled by default. If migrating from Power Profile Manager 1.4, disable its startup and quit it; use Import existing presets to read its saved INI. The module saves its own file under %AppData%\GHelper\frequency-limits.json and never modifies the old INI. Save / Apply stores the selected preset; Reset all AC/DC sets all three presets for the displayed source to zero. Unconfigured presets and custom profiles are left alone.
+
+Monitoring continues while GHelper is in the tray. It only writes to the original Windows Balanced plan and pauses if the standalone manager is running. It never changes power plans, overlays, boost, wattage or fan curves. It waits for the profile to settle, verifies the three Windows settings, and retries on sustained clock excursions if HWiNFO Shared Memory Support is on and MAX and MAX1 are equal and positive. HWiNFO is optional. The diagnostic line and the existing GHelper log report guard actions, including backoff and failed read-back. Physical clock enforcement depends on CPU and OS behavior.
+
+The module is tested with synthetic data; validation on the actual laptop is still required.

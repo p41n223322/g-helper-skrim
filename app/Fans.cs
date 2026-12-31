@@ -2,6 +2,7 @@
 using GHelper.Gpu.NVidia;
 using GHelper.Helpers;
 using GHelper.Mode;
+using GHelper.Mode.Frequency;
 using GHelper.UI;
 using GHelper.USB;
 using PawnIO;
@@ -37,6 +38,7 @@ namespace GHelper
         ModeControl modeControl = Program.modeControl;
 
         FanSensorControl fanSensorControl;
+        FrequencyPanel frequencyPanel;
 
         static int gpuPowerBase = 0;
         static bool isGPUPower => gpuPowerBase > 0;
@@ -82,6 +84,14 @@ namespace GHelper
             buttonReadLimits.Text = Properties.Strings.ReadLimits;
             buttonDownload.Text = Properties.Strings.InstallPawnIODriver;
 
+            frequencyPanel = new FrequencyPanel(() => ToggleNavigation(0)) { Visible=false };
+            panelSliders.Controls.Add(frequencyPanel);
+            panelSliders.Controls.SetChildIndex(frequencyPanel, 0);
+            var frequencyButton = new RButton { Text="CPU frequency limits", Dock=DockStyle.Top,
+                Height=comboBoost.Height + 4, Secondary=true };
+            frequencyButton.Click += (_,_) => ToggleNavigation(3);
+            panelPower.Controls.Add(frequencyButton);
+            panelPower.Controls.SetChildIndex(frequencyButton, panelPower.Controls.IndexOf(panelBoost));
             InitTheme(true);
 
             labelTip.Visible = false;
@@ -306,6 +316,7 @@ namespace GHelper
             gpuPowerBase = Program.acpi.DeviceGet(AsusACPI.GPU_BASE);
             panelGPUPower.Visible = isGPUPower;
 
+            FormClosing += (_, e) => { if (frequencyPanel.Visible && !frequencyPanel.CanLeave()) e.Cancel = true; };
             FormClosed += Fans_FormClosed;
             Activated  += (_, _) => VisualiseAdvanced();
 
@@ -393,6 +404,11 @@ namespace GHelper
         public void ToggleNavigation(int index = 0)
         {
 
+            if (frequencyPanel.Visible && index != 3)
+            {
+                if (!frequencyPanel.CanLeave()) return;
+                frequencyPanel.DiscardEdits();
+            }
             SuspendLayout();
 
             buttonCPU.Activated = false;
@@ -402,12 +418,17 @@ namespace GHelper
             panelPower.Visible = false;
             panelGPU.Visible = false;
             panelAdvanced.Visible = false;
+            frequencyPanel.Visible = false;
 
             switch (index)
             {
                 case 1:
                     buttonGPU.Activated = true;
                     panelGPU.Visible = true;
+                    break;
+                case 3:
+                    buttonCPU.Activated = true;
+                    frequencyPanel.Visible = true;
                     break;
                 case 2:
                     buttonAdvanced.Activated = true;
