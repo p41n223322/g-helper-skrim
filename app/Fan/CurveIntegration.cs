@@ -19,10 +19,12 @@ public partial class Fans
         var open=new RButton{Text="Edit fan curves…",Name="CurveEditor",Dock=DockStyle.Left,
             Width=TextRenderer.MeasureText("Edit fan curves…",Font).Width+36,Secondary=true};
         Controls["ThemeBar"]!.Controls.Add(open);
-        open.Click+=(_,_)=>{
+        open.Click+=(_,_)=>OpenCurves();
+    }
+    void OpenCurves()
+    {
             try { EditCurves(); }
             catch(Exception ex){MessageBox.Show(this,ex.Message,"Fan curves",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
-        };
     }
     void StyleCurves(bool active)
     {

@@ -128,6 +128,11 @@ internal static class Program
             tab.PerformClick();Application.DoEvents();
             var visible=Find<Panel>(form,page);
             Check(tab.Visible && tab.Width>70 && visible.Visible && visible.Height>150,"Workspace "+page);
+            if(page=="panelPower"||page=="panelGPU")
+            {
+                var edit=visible.Controls.OfType<RButton>().Single(b=>b.Text.StartsWith("Edit "));
+                Check(edit.Bottom<=visible.ClientSize.Height||visible.VerticalScroll.Visible,"Reach power editor on "+page);
+            }
             Capture(form,page);
         }
         Console.WriteLine("Power workspace checks passed");

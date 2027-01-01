@@ -42,6 +42,17 @@ public partial class Fans
     void BuildWorkspace(bool preview=false)
     {
         SuspendLayout();
+        foreach(var page in new[]{panelPower,panelGPU})
+        {
+            page.AutoSize=false;
+            page.AutoScroll=true;
+            page.Dock=DockStyle.Fill;
+        }
+        Load+=(_,_)=>
+        {
+            int height=Math.Min(Screen.FromControl(this).WorkingArea.Height-20,620*DeviceDpi/96);
+            MinimumSize=new Size(MinimumSize.Width,Math.Max(MinimumSize.Height,height));
+        };
         Controls.Add(panelNav);
         panelNav.SendToBack();
         tableNav.SuspendLayout();
@@ -113,7 +124,11 @@ public partial class Fans
         Heading(coolingPage,"Temperatures");
         Metric(coolingPage,"tempCPU","CPU");
         Metric(coolingPage,"tempGPU","GPU");
-        Link(coolingPage,"Edit fan curves…",()=>((Button)Controls["ThemeBar"]!.Controls["CurveEditor"]!).PerformClick());
+        Link(coolingPage,"Edit fan curves…",()=>OpenCurves());
+        coolingPage.VisibleChanged+=(_,_)=>
+        {
+            if(Controls["ThemeBar"]?.Controls["CurveEditor"] is Button b)b.Visible=!coolingPage.Visible;
+        };
         Heading(monitorPage,"CPU");
         Metric(monitorPage,"cpuTemp","Temperature");
         Metric(monitorPage,"cpuPower","Package power");

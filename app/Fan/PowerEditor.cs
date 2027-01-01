@@ -39,13 +39,13 @@ internal sealed class PowerEditor : Form
         FormBorderStyle=FormBorderStyle.FixedDialog;
         MaximizeBox=MinimizeBox=false;
         AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;
-        Padding=new Padding(16);
+        Padding=new Padding(14);
         Color C(int i)=>ThemeBook.ColorAt(colors,i);
         BackColor=C(0);ForeColor=C(1);
-        var body=new TableLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=4,RowCount=0,Margin=Padding.Empty};
+        var body=new TableLayoutPanel{Location=new Point(Padding.Left,Padding.Top),AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=4,RowCount=0,Margin=Padding.Empty};
         Controls.Add(body);
         var status=new Label{AutoSize=true,MaximumSize=new Size(460,0),Margin=new Padding(3,10,3,10),Text=note,Name="Notice"};
-        var name=new ComboBox{Name="Presets",Width=180,MaxLength=48,FlatStyle=FlatStyle.Flat,BackColor=C(3),ForeColor=C(1)};
+        var name=new ComboBox{Name="Presets",AccessibleName="Preset name",Margin=new Padding(3,8,3,3),Width=180,MaxLength=48,FlatStyle=FlatStyle.Flat,BackColor=C(3),ForeColor=C(1)};
         string folder=Path.Combine(Folder,section);
         string FileName()=>Path.Combine(folder,Path.GetFileName(CurveDraft.FileFor(name.Text)));
         void ListNames()
