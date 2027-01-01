@@ -4,6 +4,12 @@ All notable changes to **GHelper SkriM** are recorded here, newest first. The Sk
 
 [Latest release](https://github.com/p41n223322/g-helper-skrim/releases/latest) · [All releases](https://github.com/p41n223322/g-helper-skrim/releases) · [Project overview](README.md)
 
+## [0.291.10](https://github.com/p41n223322/g-helper-skrim/releases/tag/skrim-v0.291.10) — 2027-01-01
+
+- Click the update-ready arrow to restart GHelper. The new process waits for the old instance to exit before initializing hardware.
+- Keep parent repaints out of child controls and repaint themed checkbox backgrounds to address hover artifacts.
+- Allow for delayed GitHub latest-release redirects in the post-release check.
+
 ## [0.291.9](https://github.com/p41n223322/g-helper-skrim/releases/tag/skrim-v0.291.9) — 2027-01-01
 
 **Simpler theme editing**

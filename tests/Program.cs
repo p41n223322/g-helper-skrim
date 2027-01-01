@@ -2,6 +2,19 @@ using GHelper.AutoUpdate;
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if (!UpdateRestart.MayInitialize([]) || !UpdateRestart.MayInitialize(["cpu"]) ||
+    UpdateRestart.MayInitialize([UpdateRestart.Switch,"invalid"]) ||
+    UpdateRestart.MayInitialize([UpdateRestart.Switch,Environment.ProcessId.ToString()]))
+    throw new Exception("Invalid restart handling");
+if (OperatingSystem.IsWindows())
+{
+    using var sleeper=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+        Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/d /c ping -n 2 127.0.0.1 >nul"){UseShellExecute=false,CreateNoWindow=true});
+    string[] restartArgs=[UpdateRestart.Switch,sleeper.Id.ToString()];
+    if(UpdateRestart.MayInitialize(restartArgs,0) || !UpdateRestart.MayInitialize(restartArgs,10000))
+        throw new Exception("Restart must wait for old process");
+}
+Console.WriteLine("Restart handoff checks passed");
 var policy = new ReleasePolicy("example/test", 123);
 var repo = JsonSerializer.SerializeToElement(new { id = 123, full_name = policy.Repository });
 byte[] data = [1,2,3];
@@ -49,6 +62,12 @@ if (args is [var verification, var repository, var id] && verification is "--ver
         var direct=new ReleaseClient(directHttp,new ReleasePolicy(repository,long.Parse(id)));
         candidate=await direct.Latest(new Version(0,291,0,0));
         string expected = Environment.GetEnvironmentVariable("RELEASE_VERSION") ?? "";
+        // The latest redirect can briefly lag behind publication.
+        for(int retry=0;retry<5 && expected.Length>0 && candidate.Version<new Version(expected+".0");retry++)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(10));
+            candidate=await direct.Latest(new Version(0,291,0,0));
+        }
         if (expected.Length > 0 && candidate.Version != new Version(expected+".0"))
             throw new Exception("Latest manifest is not the release just published");
         download=await direct.Download(candidate);

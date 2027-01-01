@@ -48,7 +48,7 @@ There is no installer. This edition uses the same standard G-Helper configuratio
 
 ## Planned development
 
-- [ ] Restart into an installed update directly from the update-ready indicator.
+- [x] Restart into an installed update directly from the update-ready indicator.
 - [ ] Refine the inherited CPU and GPU power controls and fan curve editor.
 - [ ] Develop a more capable AniMe Vision editor with image, GIF and video conversion, preview and animation editing.
 - [ ] Continue improving layout, theme coverage and hardware-specific controls based on testing.
@@ -61,7 +61,7 @@ The first check runs on opening the settings window or within 45 seconds of laun
 
 Only newer stable skrim-vX.Y.Z releases from this repository are eligible. Starting with 0.291.3, the updater retrieves skrim-update.json directly from the latest GitHub Release without the REST API. It validates the exact repository and release tag, verifies the numeric repository ID in the GitHub CDN redirect, then verifies length, SHA-256 from the workflow-generated manifest, and executable version. This trusts GitHub and the repository maintainers. There is no independent code-signing certificate. Protect write access and review workflow changes.
 
-A curved arrow means the new build is ready for the next start. An exclamation mark indicates a failed check or installation. An access error can mean GHelper.exe is installed in a folder that the process cannot write to. Use a dedicated trusted folder instead of the root of C:. To roll back, exit, disable automatic updates with skip_updates set to 1 in the GHelper configuration and restore GHelper.exe.previous as GHelper.exe.
+From 0.291.10, click the curved arrow next to the version to restart GHelper into the verified update. Older builds require a manual restart. An exclamation mark indicates a failed check or installation. An access error can mean GHelper.exe is installed in a folder that the process cannot write to. Use a dedicated trusted folder instead of the root of C:. To roll back, exit, disable automatic updates with skip_updates set to 1 in the GHelper configuration and restore GHelper.exe.previous as GHelper.exe.
 
 ## Window themes (0.291.9)
 

@@ -45,6 +45,7 @@ namespace GHelper
         // The main entry point for the application
         public static void Main(string[] args)
         {
+            if (!AutoUpdate.UpdateRestart.MayInitialize(args)) return;
             Application.SetHighDpiMode(HighDpiMode.SystemAware);
 
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Logger.WriteLine("Unhandled: " + e.ExceptionObject);

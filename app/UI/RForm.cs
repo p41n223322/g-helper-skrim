@@ -44,7 +44,7 @@ namespace GHelper.UI
             get
             {
                 var parms = base.CreateParams;
-                parms.Style &= ~0x02000000;  // Turn off WS_CLIPCHILDREN
+                parms.Style |= 0x02000000; // Keep parent repaints outside live child controls.
                 parms.ClassStyle &= ~0x00020000;
                 return parms;
             }

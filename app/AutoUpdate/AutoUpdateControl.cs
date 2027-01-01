@@ -31,7 +31,29 @@ public class AutoUpdateControl
     }
 
     public void CheckForUpdates() => Check(false);
-    public void Update() => Check(true);
+    ReleasePolicy.Package? installed;
+    bool restarting;
+    public bool StartReplacement()
+    {
+        if (!ready) { Check(true); return false; }
+        if (busy || restarting || installed==null) return false;
+        restarting=true;
+        try
+        {
+            string path=Path.Combine(AppContext.BaseDirectory,"GHelper.exe");
+            using var guard=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+            installed.Verify(File.ReadAllBytes(path));
+            using var process=UpdateRestart.Start(path);
+            return true;
+        }
+        catch(Exception ex)
+        {
+            restarting=false;
+            Logger.WriteLine("SkriM restart failed: "+ex.Message);
+            MessageBox.Show(settings,ex.Message,"Update restart",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            return false;
+        }
+    }
 
     async void Check(bool manual)
     {
@@ -54,6 +76,7 @@ public class AutoUpdateControl
                 PortableInstaller.CheckWritable();
                 var data=await releases.Download(package);
                 await Task.Run(() => PortableInstaller.Install(package,data));
+                installed = package;
                 ready = true;
                 timer.Stop();
                 Logger.WriteLine($"SkriM {package.Version} installed for next start");

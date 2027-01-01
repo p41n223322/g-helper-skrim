@@ -6,6 +6,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);FrequencyUiTests/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../app/AutoUpdate/UpdateRestart.cs" Link="UpdateRestart.cs" />
     <Compile Include="../app/AutoUpdate/ReleasePolicy.cs" Link="ReleasePolicy.cs" />
     <Compile Include="../app/AutoUpdate/ReleaseClient.cs" Link="ReleaseClient.cs" />
     <Compile Include="../app/AutoUpdate/PortableInstaller.cs" Link="PortableInstaller.cs" />

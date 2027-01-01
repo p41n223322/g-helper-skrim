@@ -43,6 +43,7 @@ public class ThemeCheckBox : CheckBox
             return;
         }
 
+        e.Graphics.Clear(BackColor);
         // All normal checkboxes use the actual control padding and check alignment.
         var area=new Rectangle(Padding.Left,Padding.Top,
             Math.Max(0,ClientSize.Width-Padding.Horizontal),Math.Max(0,ClientSize.Height-Padding.Vertical));

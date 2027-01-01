@@ -966,6 +966,7 @@ namespace GHelper
 
         public void SetVersionLabel(string label, bool update = false)
         {
+            if (!InvokeRequired && update) toolTip.SetToolTip(labelVersion,"Restart GHelper to use the update");
             if (InvokeRequired)
                 Invoke(delegate
                 {
@@ -982,7 +983,7 @@ namespace GHelper
 
         private void LabelVersion_Click(object? sender, EventArgs e)
         {
-            updateControl.Update();
+            if (updateControl.StartReplacement()) ButtonQuit_Click(sender,e);
         }
 
 
