@@ -1,3 +1,4 @@
+using GHelper.Fan;
 using GHelper.Mode.Frequency;
 using GHelper.UI;
 using System.Drawing.Imaging;
@@ -14,6 +15,7 @@ internal static class Program
         Directory.CreateDirectory(output);
         WindowThemes.StorageFolder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
         CheckThemes(output);
+        CheckCurves(output);
         foreach (bool dark in new[]{true,false})
         {
             foreach (var (width, fontPoints) in new[]{(250,9f),(290,9f),(360,12f),(500,14f)})
@@ -68,6 +70,45 @@ internal static class Program
         Console.WriteLine("Frequency layout and AC/DC editor checks passed");
     }
 
+    static void CheckCurves(string output)
+    {
+        CurveDraft.Folder=Path.Combine(WindowThemes.StorageFolder,"FanTests");
+        byte[] cpu=[30,40,50,60,70,80,90,100,0,10,20,30,40,50,65,85];
+        var curves=new Dictionary<AsusFan,byte[]>{{AsusFan.CPU,cpu},{AsusFan.GPU,cpu.ToArray()},{AsusFan.Mid,cpu.ToArray()}};
+        void Reject(Action action){try{action();}catch(InvalidDataException){return;}throw new Exception("Invalid curve accepted");}
+        Reject(()=>CurveDraft.FileFor("../test"));
+        Reject(()=>CurveDraft.Validate([1,2]));
+        foreach(var (i,v) in new[]{(1,30),(10,101),(11,5),(15,0),(7,120)})
+        {
+            var broken=cpu.ToArray();broken[i]=(byte)v;
+            Reject(()=>CurveDraft.Validate(broken));
+        }
+        Check(CurveDraft.Rpm(0,18,58)==0 && CurveDraft.Rpm(100,18,58)==5800,"Estimated RPM");
+        var floors=curves.Keys.ToDictionary(f=>f,f=>new byte[]{0,0,0,0,30,40,55,80});
+        using var editor=new CurveEditor("Balanced",curves,floors,(_,p)=>CurveDraft.Rpm(p,18,58),true,true,ThemeBook.Default);
+        editor.Show();Application.DoEvents();
+        Find<NumericUpDown>(editor,"Speed2").Value=22;
+        Check(cpu[10]==20 && editor.Draft[AsusFan.CPU][10]==22,"Draft isolated");
+        var names=Find<ComboBox>(editor,"Presets");names.Text="Quiet";
+        Find<Button>(editor,"Save preset").PerformClick();
+        Reject(()=>CurveDraft.Load("Quiet",[AsusFan.CPU]));
+        Find<NumericUpDown>(editor,"Speed2").Value=25;
+        Find<Button>(editor,"Load").PerformClick();
+        Check(editor.Draft[AsusFan.CPU][10]==22 && editor.Draft[AsusFan.GPU][10]==20,"Cooling preset round trip");
+        Find<ComboBox>(editor,"Fan").SelectedItem=AsusFan.Mid;
+        Check(Find<NumericUpDown>(editor,"Speed2").Value==20,"Switch fan");
+        editor.Colors[AsusFan.Mid][0]="#00AABB";
+        Find<Button>(editor,"Save colors").PerformClick();
+        Check(CurveDraft.Colors()[AsusFan.Mid][0]=="#00AABB","Saved graph colors");
+        names.SelectedIndex=0;
+        Find<Button>(editor,"Delete").PerformClick();
+        Check(!File.Exists(CurveDraft.FileFor("Quiet")),"Preset deleted");
+        using var bitmap=new Bitmap(editor.Width,editor.Height);
+        editor.DrawToBitmap(bitmap,new Rectangle(Point.Empty,bitmap.Size));
+        bitmap.Save(Path.Combine(output,"fan-editor.png"),ImageFormat.Png);
+        editor.Close();
+        Console.WriteLine("Fan curve editor checks passed");
+    }
     sealed class SettingsForm : RForm {}
     sealed class Fans : RForm {}
     sealed class Extra : RForm {}

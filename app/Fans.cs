@@ -89,6 +89,7 @@ namespace GHelper
             panelSliders.Controls.SetChildIndex(frequencyPanel, 0);
             FrequencyPanel.AddLauncher(panelPower, panelApplyPower, () => ToggleNavigation(3));
             InitTheme(true);
+            AddCurveEditor();
 
             labelTip.Visible = false;
             labelTip.BackColor = Color.Transparent;
@@ -1264,20 +1265,7 @@ namespace GHelper
 
             checkApplyFans.Checked = applyFans;
 
-            if (autoFans || applyFans)
-            {
-                seriesCPU.Color = colorStandard;
-                seriesGPU.Color = colorTurbo;
-                seriesMid.Color = colorEco;
-                seriesXGM.Color = Color.Orange;
-            }
-            else
-            {
-                seriesCPU.Color = Color.Gray;
-                seriesGPU.Color = Color.Gray;
-                seriesMid.Color = Color.Gray;
-                seriesXGM.Color = Color.Gray;
-            }
+            StyleCurves(autoFans || applyFans);
 
             InitHysteresis();
 
@@ -1350,10 +1338,7 @@ namespace GHelper
 
             checkApplyFans.Checked = false;
             checkApplyPower.Checked = false;
-            seriesCPU.Color = Color.Gray;
-            seriesGPU.Color = Color.Gray;
-            seriesMid.Color = Color.Gray;
-            seriesXGM.Color = Color.Gray;
+            StyleCurves(false);
 
             AppConfig.SetMode("auto_apply", 0);
             AppConfig.SetMode("auto_apply_power", 0);

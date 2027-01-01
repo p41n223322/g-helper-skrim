@@ -55,6 +55,14 @@ There is no installer. This edition uses the same standard G-Helper configuratio
 
 These are plans, not currently available features. See the [version-by-version changelog](CHANGELOG.md) for what has actually shipped.
 
+## Fan curve editor
+
+Open **Fans + Power → Edit fan curves…**. Choose a fan and drag the eight points or enter °C and percentage values. Dragging respects Clamp to Grid. Numeric inputs allow precise temperatures outside grid slots. Estimated RPM uses GHelper calibration. The shaded floor comes from firmware when available.
+
+**Save preset** stores all fans under a name. Using an existing name replaces it. **Load** previews the set, **Revert fan** restores the selected fan to its opening state, and **Cancel** discards drafts. **Save colors** persists chart styling independently. Colors apply across performance modes. Inactive curves stay gray in Fans + Power.
+
+Saving to the current mode sends changed curves through GHelper when **Apply Fan Curve** is enabled. The editor checks temperature order, non-decreasing speed and the high-temperature minimum. Edited curves must end at 90 °C or higher and at least 36% duty. The firmware and actual fan response vary by model. Files live under `%AppData%\GHelper\FanCurves`.
+
 ## Update channel
 
 The first check runs on opening the settings window or within 45 seconds of launch. Checks repeat every 12 hours with a one-hour retry after ordinary failures. Click the version to check now, subject to a one-minute cooldown and any server-requested backoff. The existing skip_updates option disables scheduled checks.
