@@ -103,6 +103,19 @@ internal static class Program
             Find<Button>(editor,"Load").PerformClick();
             Check(pl1.Value==55,"Load power");
             Capture(editor,"power-editor");
+            PowerField[] gpuFields=[new("Power","GPU power","W",95,150,125),new("Boost","Dynamic Boost","W",5,25,25),
+                new("Target","Temperature target","°C",75,87,87),new("Clock","Core limit","MHz",400,3000,3000,5),
+                new("Core","Core offset","MHz",-200,200,0,5),new("Memory","Memory offset","MHz",-200,200,0,5)];
+            using(var gpu=new PowerEditor("GPU","Balanced",gpuFields,ThemeBook.Default,"Save and apply","Maximum core limit means Default. Offsets affect stability."))
+            {
+                gpu.Show();Application.DoEvents();
+                Check(Find<ComboBox>(gpu,"Presets").Items.Count==0 && gpu.Values["Power"]==125 && gpu.Values["Boost"]==25
+                    && gpu.Values["Clock"]==3000,"GPU controls and library isolation");
+                Capture(gpu,"gpu-editor");
+                Find<NumericUpDown>(gpu,"Core").Value=3;
+                Find<Button>(gpu,"Save and apply").PerformClick();
+                Check(gpu.DialogResult!=DialogResult.OK && Find<Label>(gpu,"Notice").Text.Contains("steps"),"Clock steps");
+            }
             names.SelectedIndex=0;
             Find<Button>(editor,"Delete").PerformClick();
             Check(names.Items.Count==0,"Remove preset");

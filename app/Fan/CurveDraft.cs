@@ -13,7 +13,7 @@ internal sealed class CurveDraft
     }
     internal static void Write<T>(string path,T value)
     {
-        Directory.CreateDirectory(Folder);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
         try { File.WriteAllText(tmp,JsonSerializer.Serialize(value)); File.Move(tmp,path,true); }
         finally { File.Delete(tmp); }
