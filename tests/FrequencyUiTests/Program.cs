@@ -74,6 +74,9 @@ internal static class Program
     static void CheckPower(string output)
     {
         RForm.InitColors(true);
+        var context=new GHelper.Fans.PowerContext(0,GHelper.Program.PowerSource.Barrel,true);
+        Check(context!=(context with {Mode=1}) && context!=(context with {Source=GHelper.Program.PowerSource.Battery})
+            && context!=(context with {Enabled=false}),"Power draft must match mode, source and enabled flag");
         PowerEditor.Folder=Path.Combine(WindowThemes.StorageFolder,"PowerTest");
         PowerField[] limits=[new("Total","PL1 (CPU sustained)","W",5,175,65),new("Slow","PL2 (CPU long boost)","W",5,175,90)];
         void Capture(Form f,string file)

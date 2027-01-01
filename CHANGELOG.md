@@ -4,6 +4,12 @@ All notable changes to **GHelper SkriM** are recorded here, newest first. The Sk
 
 [Latest release](https://github.com/p41n223322/g-helper-skrim/releases/latest) · [All releases](https://github.com/p41n223322/g-helper-skrim/releases) · [Project overview](README.md)
 
+## [0.291.13](https://github.com/p41n223322/g-helper-skrim/releases/tag/skrim-v0.291.13) — 2027-01-01
+
+- Added Fans and Monitoring tabs beside CPU and GPU. Kept the shared fan graphs and mode selector.
+- Added numeric editing, validation and separate CPU and GPU preset libraries with preview before applying.
+- Show temperatures, power, clocks, firmware limit readings and fan speeds where supported.
+
 ## [0.291.12](https://github.com/p41n223322/g-helper-skrim/releases/tag/skrim-v0.291.12) — 2027-01-01
 
 - Edit speeds in estimated RPM using each fan’s calibration. The chart and numeric inputs match the original fan graphs.

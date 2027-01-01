@@ -49,11 +49,19 @@ There is no installer. This edition uses the same standard G-Helper configuratio
 ## Planned development
 
 - [x] Restart into an installed update directly from the update-ready indicator.
-- [ ] Refine the inherited CPU and GPU power controls and fan curve editor.
+- [x] Add precise CPU and GPU editing, monitoring and a fan curve editor.
 - [ ] Develop a more capable AniMe Vision editor with image, GIF and video conversion, preview and animation editing.
 - [ ] Continue improving layout, theme coverage and hardware-specific controls based on testing.
 
 These are plans, not currently available features. See the [version-by-version changelog](CHANGELOG.md) for what has actually shipped.
+
+## Fans + Power
+
+The mode selector and original graphs stay visible across CPU, GPU, Fans and Monitoring. Advanced remains available on supported machines. Click **Edit CPU limits & presets…** or **Edit GPU limits & presets…** to enter numbers. The inherited sliders still act immediately as before.
+
+- Save named CPU and GPU presets separately. Load previews them. Reset edits restores the opening values. Saving to a mode with Apply Power Limits off leaves it off.
+- GPU power includes the base wattage. Dynamic Boost is a separate allowance. The maximum clock limit selects Default. Clock offsets can affect system stability.
+- Monitoring refreshes every two seconds while visible. ACPI A3/A0 are firmware readbacks on supported Intel systems. NVIDIA enforced power comes from NVML device 0, intended for the single NVIDIA GPU in the target laptop. Actual power draw depends on the workload. A dash indicates missing data.
 
 ## Fan curve editor
 

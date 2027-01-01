@@ -171,20 +171,22 @@ public partial class Fans
         }
         return fields.ToArray();
     }
+    internal readonly record struct PowerContext(int Mode,Program.PowerSource Source,bool Enabled);
+    PowerContext CurrentPowerContext()=>new(Modes.GetCurrent(),Program.currentSource,checkApplyPower.Checked);
+
     void OpenPower(bool gpu)
     {
         try
         {
             var before=Fields(gpu);
             if(before.Length==0){MessageBox.Show(this,"No supported limits available.");return;}
-            int mode=Modes.GetCurrent();
-            var source=Program.currentSource;
-            bool enabled=checkApplyPower.Checked;
+            var context=CurrentPowerContext();
+            bool enabled=context.Enabled;
             using var editor=new PowerEditor(gpu?"GPU":"CPU",Modes.GetCurrentName(),before,WindowThemes.For(this)??ThemeBook.Default,
                 gpu||enabled?"Save and apply":"Save to mode",gpu?"Maximum core limit means Default. Offsets affect stability.":
                 enabled?"Apply Power Limits is on.":"Apply Power Limits is off. Saving leaves it off.");
             if(editor.ShowDialog(this)!=DialogResult.OK||IsDisposed)return;
-            if(mode!=Modes.GetCurrent() || source!=Program.currentSource || enabled!=checkApplyPower.Checked || !Fields(gpu).SequenceEqual(before))
+            if(context!=CurrentPowerContext() || !Fields(gpu).SequenceEqual(before))
                 throw new InvalidOperationException("Mode, source or limits changed. Reopen the editor.");
             var data=editor.Values;
             PowerEditor.Validate(before,data);

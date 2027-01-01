@@ -65,7 +65,7 @@ public static class NvmlHelper
                     nvmlDeviceGetEnforcedPowerLimit(device, out uint limit) == NVML_SUCCESS && limit > 0)
                     return limit / 1000f;
             }
-            catch (Exception ex) { Debug.WriteLine(ex.Message); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
             return null;
         }
     }
