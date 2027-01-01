@@ -51,6 +51,25 @@ public static class NvmlHelper
         }
     }
 
+    [DllImport(NvmlDll)] static extern int nvmlDeviceGetEnforcedPowerLimit(IntPtr device, out uint milliwatts);
+
+    public static float? EnforcedLimit()
+    {
+        lock (_lock)
+        {
+            Init();
+            if (!_init) return null;
+            try
+            {
+                if (nvmlDeviceGetHandleByIndex_v2(0, out var device) == NVML_SUCCESS &&
+                    nvmlDeviceGetEnforcedPowerLimit(device, out uint limit) == NVML_SUCCESS && limit > 0)
+                    return limit / 1000f;
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.Message); }
+            return null;
+        }
+    }
+
     public static float? GetGpuPower(uint gpuIndex = 0)
     {
         lock (_lock)

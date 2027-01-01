@@ -88,6 +88,7 @@ namespace GHelper
             panelSliders.Controls.Add(frequencyPanel);
             panelSliders.Controls.SetChildIndex(frequencyPanel, 0);
             FrequencyPanel.AddLauncher(panelPower, panelApplyPower, () => ToggleNavigation(3));
+            BuildWorkspace();
             InitTheme(true);
             AddCurveEditor();
 
@@ -411,6 +412,10 @@ namespace GHelper
             buttonCPU.Activated = false;
             buttonGPU.Activated = false;
             buttonAdvanced.Activated = false;
+            coolingTab.Activated = index == 4;
+            monitorTab.Activated = index == 5;
+            coolingPage.Visible = index == 4;
+            monitorPage.Visible = index == 5;
 
             panelPower.Visible = false;
             panelGPU.Visible = false;
@@ -419,6 +424,9 @@ namespace GHelper
 
             switch (index)
             {
+                case 4:
+                case 5:
+                    break;
                 case 1:
                     buttonGPU.Activated = true;
                     panelGPU.Visible = true;

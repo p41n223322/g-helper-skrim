@@ -16,6 +16,7 @@ internal static class Program
         WindowThemes.StorageFolder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
         CheckThemes(output);
         CheckCurves(output);
+        CheckPower(output);
         foreach (bool dark in new[]{true,false})
         {
             foreach (var (width, fontPoints) in new[]{(250,9f),(290,9f),(360,12f),(500,14f)})
@@ -68,6 +69,51 @@ internal static class Program
             }
         }
         Console.WriteLine("Frequency layout and AC/DC editor checks passed");
+    }
+
+    static void CheckPower(string output)
+    {
+        RForm.InitColors(true);
+        PowerEditor.Folder=Path.Combine(WindowThemes.StorageFolder,"PowerTest");
+        PowerField[] limits=[new("Total","PL1 (CPU sustained)","W",5,175,65),new("Slow","PL2 (CPU long boost)","W",5,175,90)];
+        void Capture(Form f,string file)
+        {
+            Application.DoEvents();
+            using var image=new Bitmap(f.Width,f.Height);
+            f.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
+            image.Save(Path.Combine(output,file+".png"),ImageFormat.Png);
+        }
+        using(var editor=new PowerEditor("CPU","Balanced",limits,ThemeBook.Default,"Save and apply","Apply Power Limits is on."))
+        {
+            editor.Show();Application.DoEvents();
+            var pl1=Find<NumericUpDown>(editor,"Total");
+            pl1.Value=95;
+            Find<Button>(editor,"Save and apply").PerformClick();
+            Check(editor.Visible && editor.DialogResult!=DialogResult.OK,"PL1 over PL2 blocked");
+            pl1.Value=55;
+            var names=Find<ComboBox>(editor,"Presets");names.Text="Quiet";
+            Find<Button>(editor,"Save preset").PerformClick();
+            Check(names.Items.Count==1 && limits[0].Value==65,"Save keeps current values");
+            Find<Button>(editor,"Reset edits").PerformClick();
+            Check(pl1.Value==65,"Revert power");
+            Find<Button>(editor,"Load").PerformClick();
+            Check(pl1.Value==55,"Load power");
+            Capture(editor,"power-editor");
+            names.SelectedIndex=0;
+            Find<Button>(editor,"Delete").PerformClick();
+            Check(names.Items.Count==0,"Remove preset");
+        }
+        using var form=new GHelper.Fans(new Fixture());
+        form.Show();Application.DoEvents();
+        foreach(var (button,page) in new[]{("buttonCPU","panelPower"),("buttonGPU","panelGPU"),("CoolingTab","CoolingPage"),("MonitorTab","MonitorPage")})
+        {
+            var tab=Find<RButton>(form,button);
+            tab.PerformClick();Application.DoEvents();
+            var visible=Find<Panel>(form,page);
+            Check(tab.Visible && tab.Width>70 && visible.Visible && visible.Height>150,"Workspace "+page);
+            Capture(form,page);
+        }
+        Console.WriteLine("Power workspace checks passed");
     }
 
     static void CheckCurves(string output)
