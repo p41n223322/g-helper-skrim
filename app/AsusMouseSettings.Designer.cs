@@ -54,12 +54,12 @@ namespace GHelper
             numericUpDownZoneModeDPI = new RNumericUpDown();
             sliderZoneModeDPI = new GHelper.UI.Slider();
             comboBoxZoneModePollingRate = new GHelper.UI.RComboBox();
-            checkBoxZoneMode = new CheckBox();
+            checkBoxZoneMode = new ThemeCheckBox();
             panelMotionSync = new Panel();
-            checkBoxMotionSync = new CheckBox();
+            checkBoxMotionSync = new ThemeCheckBox();
             panelAngleSnapping = new Panel();
             sliderAngleAdjustment = new GHelper.UI.Slider();
-            checkBoxAngleSnapping = new CheckBox();
+            checkBoxAngleSnapping = new ThemeCheckBox();
             labelAngleAdjustmentValue = new Label();
             panelPollingRate = new Panel();
             labelPollingRate = new Label();
@@ -91,8 +91,8 @@ namespace GHelper
             buttonLightingZoneDock = new GHelper.UI.RButton();
             comboBoxAnimationDirection = new GHelper.UI.RComboBox();
             labelAnimationDirection = new Label();
-            checkBoxRandomColor = new CheckBox();
-            checkBoxSyncAura = new CheckBox();
+            checkBoxRandomColor = new ThemeCheckBox();
+            checkBoxSyncAura = new ThemeCheckBox();
             comboBoxAnimationSpeed = new GHelper.UI.RComboBox();
             labelAnimationSpeed = new Label();
             buttonLightingColor = new GHelper.UI.RColorButton();
@@ -1801,7 +1801,7 @@ namespace GHelper
         private Label labelDPI;
         private UI.RComboBox comboBoxPollingRate;
         private UI.Slider sliderAngleAdjustment;
-        private CheckBox checkBoxAngleSnapping;
+        private ThemeCheckBox checkBoxAngleSnapping;
         private Panel panelPerformanceOther;
         private TableLayoutPanel tableLayoutProfiles;
         private UI.RColorButton buttonDPIColor;
@@ -1812,8 +1812,8 @@ namespace GHelper
         private UI.RComboBox comboBoxLightingMode;
         private Label labelLightingMode;
         private UI.RColorButton buttonLightingColor;
-        private CheckBox checkBoxRandomColor;
-        private CheckBox checkBoxSyncAura;
+        private ThemeCheckBox checkBoxRandomColor;
+        private ThemeCheckBox checkBoxSyncAura;
         private UI.RComboBox comboBoxAnimationSpeed;
         private Label labelAnimationSpeed;
         private UI.RComboBox comboBoxAnimationDirection;
@@ -1846,9 +1846,9 @@ namespace GHelper
         private Panel panelPollingRate;
         private Panel panelAngleSnapping;
         private Panel panelMotionSync;
-        private CheckBox checkBoxMotionSync;
+        private ThemeCheckBox checkBoxMotionSync;
         private Panel panelZoneMode;
-        private CheckBox checkBoxZoneMode;
+        private ThemeCheckBox checkBoxZoneMode;
         private UI.RComboBox comboBoxZoneModePollingRate;
         private UI.Slider sliderZoneModeDPI;
         private RNumericUpDown numericUpDownZoneModeDPI;

@@ -38,7 +38,7 @@ namespace GHelper
             labelLighting = new Label();
             labelLightingMode = new Label();
             comboBoxLightingMode = new GHelper.UI.RComboBox();
-            checkBoxSyncAura = new CheckBox();
+            checkBoxSyncAura = new ThemeCheckBox();
             buttonLightingColor = new GHelper.UI.RColorButton();
             buttonLightingColor2 = new GHelper.UI.RColorButton();
             buttonLightingColor3 = new GHelper.UI.RColorButton();
@@ -702,7 +702,7 @@ namespace GHelper
         private Label labelLighting;
         private Label labelLightingMode;
         private GHelper.UI.RComboBox comboBoxLightingMode;
-        private CheckBox checkBoxSyncAura;
+        private ThemeCheckBox checkBoxSyncAura;
         private GHelper.UI.RColorButton buttonLightingColor;
         private GHelper.UI.RColorButton buttonLightingColor2;
         private GHelper.UI.RColorButton buttonLightingColor3;

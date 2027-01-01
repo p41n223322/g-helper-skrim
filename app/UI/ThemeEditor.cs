@@ -5,9 +5,9 @@ internal sealed class ThemeEditor : Form
     readonly Dictionary<string,string[]> defaults=new(StringComparer.OrdinalIgnoreCase)
     {
         ["GHelper default"]=ThemeBook.Default,
-        ["Midnight"]=["#161920","#ECF1FA","#282F3C","#202633","#424E63","#334A69","#1B2130","#3A465D","#50BCF4"],
-        ["Violet"]=["#1B1726","#F5EFFC","#322A46","#262034","#544467","#503966","#211B30","#433858","#C5A3FF"],
-        ["Daylight"]=["#F3F6FB","#19253A","#FFFFFF","#E9EEF6","#BFCADD","#D0DFF7","#FAFCFF","#C9D4E7","#2063AA"],
+        ["Midnight"]=ThemeBook.ExpandLegacy(["#161920","#ECF1FA","#282F3C","#202633","#424E63","#334A69","#1B2130","#3A465D","#50BCF4"]),
+        ["Violet"]=ThemeBook.ExpandLegacy(["#1B1726","#F5EFFC","#322A46","#262034","#544467","#503966","#211B30","#433858","#C5A3FF"]),
+        ["Daylight"]=ThemeBook.ExpandLegacy(["#F3F6FB","#19253A","#FFFFFF","#E9EEF6","#BFCADD","#D0DFF7","#FAFCFF","#C9D4E7","#2063AA"]),
     };
     static ComboBox LibraryList(string name,int width)=>new()
     {
@@ -18,6 +18,9 @@ internal sealed class ThemeEditor : Form
     };
     readonly ComboBox palettes=LibraryList("Palettes",224);
     readonly ComboBox collections=LibraryList("Collections",160);
+    readonly ComboBox fontChoice=LibraryList("Font family",224);
+    Button? deletePalette,deleteCollection;
+    string? DraftFont=>fontChoice.SelectedIndex>0?fontChoice.SelectedItem as string:null;
     readonly ListBox windows=new(){Dock=DockStyle.Fill,IntegralHeight=false,BorderStyle=BorderStyle.None};
     readonly Label title=new(){AutoSize=true};
     readonly TextBox[] hex=new TextBox[ThemeBook.Names.Length];
@@ -27,7 +30,7 @@ internal sealed class ThemeEditor : Form
     readonly string[] keys=ThemeBook.Windows.Keys.ToArray();
     string[] draft=ThemeBook.Default;
     int index=-1;
-    bool updating,dirty;
+    bool updating;
     string Key=>keys[index];
 
     internal static void Open(RForm owner,string key)
@@ -44,17 +47,17 @@ internal sealed class ThemeEditor : Form
         AutoScroll=true;
         BackColor=Color.FromArgb(25,27,34);
         ForeColor=Color.FromArgb(235,239,247);
-        ClientSize=new Size(806,622);
-        MinimumSize=new Size(580,420);
+        ClientSize=new Size(850,740);
+        MinimumSize=new Size(620,470);
         MaximizeBox=true;
-        var body=new TableLayoutPanel {Dock=DockStyle.Fill,MinimumSize=new Size(782,584),Padding=new Padding(14),ColumnCount=2,RowCount=1};
+        var body=new TableLayoutPanel {Dock=DockStyle.Fill,MinimumSize=new Size(824,700),Padding=new Padding(14),ColumnCount=2,RowCount=1};
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,198));
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         body.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         Controls.Add(body);
-        var side=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=7,Padding=new Padding(6),BackColor=Color.FromArgb(33,36,46)};
+        var side=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=6,Padding=new Padding(6),BackColor=Color.FromArgb(33,36,46)};
         side.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        for(int i=0;i<7;i++)side.RowStyles.Add(i==1?new RowStyle(SizeType.Percent,100):new RowStyle(SizeType.AutoSize));
+        for(int i=0;i<6;i++)side.RowStyles.Add(i==1?new RowStyle(SizeType.Percent,100):new RowStyle(SizeType.AutoSize));
         body.Controls.Add(side,0,0);
         side.Controls.Add(new Label{Text="WINDOWS",AutoSize=true,Margin=new Padding(4,8,4,12)},0,0);
         windows.Name="ThemeWindows";
@@ -69,36 +72,44 @@ internal sealed class ThemeEditor : Form
             e.Graphics.FillRectangle(brush,e.Bounds);
             var rect=Rectangle.Inflate(e.Bounds,-6,0);
             TextRenderer.DrawText(e.Graphics,ThemeBook.Windows[keys[e.Index]],Font,rect,ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
-            if(WindowThemes.Book.Items.ContainsKey(keys[e.Index]))
+            if(WindowThemes.Book.Items.ContainsKey(keys[e.Index]) || WindowThemes.Book.Fonts.ContainsKey(keys[e.Index]))
                 e.Graphics.FillEllipse(Brushes.DeepSkyBlue,e.Bounds.Right-10,e.Bounds.Top+e.Bounds.Height/2-3,6,6);
         };
         windows.Items.AddRange(ThemeBook.Windows.Values.ToArray());
         side.Controls.Add(windows,0,1);
         side.Controls.Add(new Label{Text="ALL WINDOWS",AutoSize=true,Margin=new Padding(4,8,4,6)},0,2);
         side.Controls.Add(collections,0,3);
-        side.Controls.Add(Line(ActionButton("Load all…",()=>{
+        side.Controls.Add(Line(ActionButton("Load all",()=>{
             if(collections.SelectedItem is not string name){message.Text="Save a collection first.";return;}
-            ReplaceAll(ThemeBook.Read(LibraryPath(name,false)),"Load “"+name+"” for all windows?");
+            Apply(ThemeBook.Read(LibraryPath(name,false)),true);
         }),ActionButton("Save all…",()=>SaveNamed(WindowThemes.Book,false))),0,4);
-        RefreshLibrary();
-        side.Controls.Add(ActionButton("Undo last bulk change",()=>{
-            if(!File.Exists(WindowThemes.Backup)){message.Text="No backup yet.";return;}
-            ReplaceAll(ThemeBook.Read(WindowThemes.Backup),"Restore all windows from the previous backup?");
-        }),0,5);
-
-        side.Controls.Add(ActionButton("Reset all to default",()=>ReplaceAll(new ThemeBook(),"Restore GHelper defaults for all windows?")),0,6);
+        deleteCollection=ActionButton("Delete collection",()=>DeleteNamed(false));
+        side.Controls.Add(deleteCollection,0,5);
 
         var main=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=6,Padding=new Padding(12,0,0,0)};
         main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        for(int i=0;i<6;i++)main.RowStyles.Add(i==2?new RowStyle(SizeType.Percent,100):new RowStyle(SizeType.AutoSize));
+        for(int i=0;i<6;i++)main.RowStyles.Add(i==3?new RowStyle(SizeType.Percent,100):new RowStyle(SizeType.AutoSize));
         body.Controls.Add(main,1,0);
         title.Margin=new Padding(4,10,0,8);
         title.ForeColor=Color.LightSkyBlue;
         main.Controls.Add(title,0,0);
+        deletePalette=ActionButton("Delete palette",()=>DeleteNamed(true));
         main.Controls.Add(Line(palettes,ActionButton("Load",LoadPalette),
-            ActionButton("Save palette…",()=>{if(Valid())SaveNamed(new ThemeBook{Palette=draft},true);})),0,1);
+            ActionButton("Save palette…",()=>{if(Valid())SaveNamed(new ThemeBook{Palette=draft,FontFamily=DraftFont},true);}),deletePalette),0,1);
+        palettes.SelectedIndexChanged+=(_,_)=>UpdateDeleteButtons();
+        collections.SelectedIndexChanged+=(_,_)=>UpdateDeleteButtons();
+        RefreshLibrary();
+        fontChoice.Items.Add("GHelper default font");
+        fontChoice.Items.AddRange(ThemeFonts.Installed);
+        fontChoice.SelectedIndex=0;
+        fontChoice.SelectedIndexChanged+=(_,_)=>{
+            if(updating)return;
+            message.Text="Unsaved changes";
+            preview.Invalidate();
+        };
+        main.Controls.Add(Line(new Label{Text="Font family",AutoSize=true,Margin=new Padding(3,14,4,0)},fontChoice),0,2);
         var edit=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=4,RowCount=hex.Length};
-        foreach(int width in new[]{96,46,90})edit.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,width));
+        foreach(int width in new[]{116,46,90})edit.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,width));
         edit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         for(int i=0;i<hex.Length;i++)
         {
@@ -115,7 +126,6 @@ internal sealed class ThemeEditor : Form
             var box=hex[i]=new TextBox {Name="Color"+i,AccessibleName=ThemeBook.Names[i]+" hex",MaxLength=7,Anchor=AnchorStyles.Left|AnchorStyles.Right,BackColor=side.BackColor,ForeColor=ForeColor,BorderStyle=BorderStyle.FixedSingle};
             box.TextChanged+=(_,_)=>{
                 if(updating)return;
-                dirty=true;
                 box.ForeColor=ThemeBook.Valid(box.Text)?ForeColor:Color.Salmon;
                 if(ThemeBook.Valid(box.Text))
                 {
@@ -130,19 +140,15 @@ internal sealed class ThemeEditor : Form
         edit.Controls.Add(preview,3,0);
         edit.SetRowSpan(preview,hex.Length);
         preview.Paint+=DrawPreview;
-        main.Controls.Add(edit,0,2);
-        main.Controls.Add(Line(
-            ActionButton("Use GHelper default",()=>{if(Confirm("Restore GHelper colors for this window?"))Apply(WindowThemes.Book.With(Key,null),false);})),0,3);
-        main.Controls.Add(Line(ActionButton("Apply to this window",()=>{if(Valid())Apply(WindowThemes.Book.With(Key,draft),false);},true),
-            ActionButton("Apply to all windows…",()=>{if(Valid())ReplaceAll(WindowThemes.Book.With(null,draft),"Apply the current "+ThemeBook.Windows[Key]+" palette to all windows?");})),0,4);
+        main.Controls.Add(edit,0,3);
+        main.Controls.Add(Line(ActionButton("Apply to this window",()=>ApplyDraft(false),true),
+            ActionButton("Apply to all windows",()=>ApplyDraft(true))),0,4);
         main.Controls.Add(message,0,5);
         windows.SelectedIndexChanged+=(_,_)=>{
             if(updating || windows.SelectedIndex<0)return;
-            if(!Discard()){updating=true;windows.SelectedIndex=index;updating=false;return;}
             index=windows.SelectedIndex;
             Reload();
         };
-        FormClosing+=(_,e)=>{if(e.CloseReason==CloseReason.UserClosing&&!Discard())e.Cancel=true;};
         windows.SelectedIndex=Math.Max(0,Array.IndexOf(keys,key));
     }
 
@@ -163,10 +169,10 @@ internal sealed class ThemeEditor : Form
     void Reload()
     {
         title.Text=ThemeBook.Windows[Key]+"   /   Color palette";
-        Fill(WindowThemes.Book.Items.GetValueOrDefault(Key)??ThemeBook.Default,false);
+        Fill(WindowThemes.Book.Items.GetValueOrDefault(Key)??ThemeBook.Default,WindowThemes.Book.Fonts.GetValueOrDefault(Key),false);
         windows.Invalidate();
     }
-    void Fill(string[] values,bool changed=true)
+    void Fill(string[] values,string? family=null,bool changed=true)
     {
         updating=true;
         draft=(string[])values.Clone();
@@ -176,37 +182,28 @@ internal sealed class ThemeEditor : Form
             hex[i].ForeColor=ForeColor;
             swatches[i].BackColor=ThemeBook.ColorAt(draft,i);
         }
+        if(family!=null && !fontChoice.Items.Contains(family))fontChoice.Items.Add(family);
+        fontChoice.SelectedIndex=family==null?0:fontChoice.FindStringExact(family);
         updating=false;
-        dirty=changed;
         message.Text=changed?"Unsaved changes":"Click a swatch or type #RRGGBB.";
         preview.Invalidate();
     }
     bool Valid()
     {
         foreach(var box in hex)if(!ThemeBook.Valid(box.Text)){message.Text="Enter six hex digits after #.";box.Focus();return false;}
-        double Light(int i){
-            var c=ThemeBook.ColorAt(draft,i);
-            double Linear(double n)=>n<=0.04045?n/12.92:Math.Pow((n+0.055)/1.055,2.4);
-            return .2126*Linear(c.R/255d)+.7152*Linear(c.G/255d)+.0722*Linear(c.B/255d)+.05;
-        }
-        double t=Light(1);
-        return !new[]{0,2,3,5,6}.Any(i=>Math.Max(t,Light(i))/Math.Min(t,Light(i))<3) ||
-            Confirm("Some text may be hard to read. Continue?");
+        return true;
     }
-    bool Confirm(string text)=>MessageBox.Show(this,text,"Themes",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
-    bool Discard()=>!dirty||Confirm("Discard unsaved palette changes?");
-    void ReplaceAll(ThemeBook next,string question)
+    void ApplyDraft(bool all)
     {
-        if(!Confirm(question+"\n\nThis replaces all active window themes and any unapplied edits."))return;
-        var answer=MessageBox.Show(this,"Save a separate copy of all active themes first?\nAn automatic backup is also kept.","Themes",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
-        if(answer==DialogResult.Cancel || (answer==DialogResult.Yes&&!SaveNamed(WindowThemes.Book,false)))return;
-        Apply(next,true);
+        if(!Valid())return;
+        // Loading the built-in default followed by Apply removes overrides, so system theme changes still work.
+        Apply(WindowThemes.Book.With(all?null:Key,draft.SequenceEqual(ThemeBook.Default)?null:draft,DraftFont),all);
     }
     void Apply(ThemeBook book,bool all)
     {
         WindowThemes.Commit(book,all);
         Reload();
-        message.Text=all?"All windows updated. Previous themes backed up.":"Window theme updated.";
+        message.Text=all?"All windows updated.":"Window theme updated.";
     }
     static string Folder(bool single)=>Path.Combine(WindowThemes.StorageFolder,single?"Palettes":"Collections");
     static string Suffix(bool single)=>single?".palette.json":".themes.json";
@@ -240,12 +237,30 @@ internal sealed class ThemeEditor : Form
             if(old!=null)list.SelectedItem=old;
             if(list.SelectedIndex<0 && list.Enabled)list.SelectedIndex=0;
         }
+        UpdateDeleteButtons();
+    }
+    void UpdateDeleteButtons()
+    {
+        if(deletePalette!=null)deletePalette.Enabled=palettes.SelectedItem is string name && !defaults.ContainsKey(name);
+        if(deleteCollection!=null)deleteCollection.Enabled=collections.SelectedItem is string;
+    }
+    void DeleteNamed(bool single)
+    {
+        var list=single?palettes:collections;
+        if(list.SelectedItem is not string name || (single && defaults.ContainsKey(name)))return;
+        File.Delete(LibraryPath(name,single));
+        RefreshLibrary();
+        message.Text="Deleted "+name+". Applied themes are unchanged.";
     }
     void LoadPalette()
     {
         if(palettes.SelectedItem is not string name)return;
-        var colors=defaults.TryGetValue(name,out var builtIn)?builtIn:ThemeBook.Read(LibraryPath(name,true),true).Palette!;
-        if(!dirty || draft.SequenceEqual(colors) || Discard())Fill(colors,!colors.SequenceEqual(WindowThemes.Book.Items.GetValueOrDefault(Key)??ThemeBook.Default));
+        if(defaults.TryGetValue(name,out var builtIn))Fill(builtIn);
+        else
+        {
+            var book=ThemeBook.Read(LibraryPath(name,true),true);
+            Fill(book.Palette!,book.FontFamily);
+        }
     }
     bool SaveNamed(ThemeBook book,bool single)
     {
@@ -261,8 +276,6 @@ internal sealed class ThemeEditor : Form
             var name=nameBox.Text.Trim();
             if(single && defaults.ContainsKey(name))throw new InvalidDataException("Choose a name other than a built-in palette.");
             var path=LibraryPath(name,single);
-            if(File.Exists(path) && MessageBox.Show(dialog,"Replace “"+name+"”?","Themes",MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
             book.Write(path);
             RefreshLibrary();
             var list=single?palettes:collections;
@@ -281,11 +294,13 @@ internal sealed class ThemeEditor : Form
     void DrawPreview(object? sender,PaintEventArgs e)
     {
         var g=e.Graphics;
+        using var sampleFont=ThemeFonts.Create(DraftFont,Font);
+        var textFont=sampleFont??Font;
         int w=preview.ClientSize.Width,h=preview.ClientSize.Height;
         if(w<80||h<100)return;
         Color C(int i)=>ThemeBook.ColorAt(draft,i);
         void Rect(int i,int x,int y,int width,int height){using var b=new SolidBrush(C(i));g.FillRectangle(b,x,y,width,height);}
-        void LabelAt(string s,int y)=>TextRenderer.DrawText(g,s,Font,new Rectangle(16,y,w-32,h/9),C(1),TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+        void LabelAt(string s,int y)=>TextRenderer.DrawText(g,s,textFont,new Rectangle(16,y,w-32,h/9),C(1),TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
         g.Clear(C(0));
         LabelAt("Preview",4);
         Rect(3,10,h/7,w-20,h/8); LabelAt("Power mode",h/7);
@@ -294,10 +309,18 @@ internal sealed class ThemeEditor : Form
         g.DrawRectangle(edge,10,2*h/7,w-20,h/8);
         LabelAt("Balanced",2*h/7);
         Rect(5,10,3*h/7,w-20,h/8);Rect(8,10,3*h/7,3,h/8);LabelAt("Selected",3*h/7);
-        Rect(6,10,4*h/7,w-20,3*h/7-10);
+        int checkSize=Math.Max(13,textFont.Height);
+        int checkY=4*h/7;
+        ThemeCheckBox.DrawGlyph(g,new Rectangle(12,checkY,checkSize,checkSize),CheckState.Checked,
+            C(ThemeBook.CheckboxBorder),C(ThemeBook.CheckboxFill),C(ThemeBook.Checkmark),C(0));
+        TextRenderer.DrawText(g,"Enabled",textFont,new Rectangle(18+checkSize,checkY,w-30-checkSize,checkSize),C(1),TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+        int chartY=checkY+checkSize+8;
+        int chartH=h-chartY-10;
+        if(chartH<20)return;
+        Rect(6,10,chartY,w-20,chartH);
         using var grid=new Pen(C(7));
-        for(int i=1;i<5;i++){int y=4*h/7+(3*h/7-10)*i/5;g.DrawLine(grid,10,y,w-10,y);}
+        for(int i=1;i<5;i++){int y=chartY+chartH*i/5;g.DrawLine(grid,10,y,w-10,y);}
         using var line=new Pen(C(8),2);
-        g.DrawLines(line,new Point[]{new(14,h-22),new(w/3,h-36),new(2*w/3,5*h/7),new(w-14,4*h/7+14)});
+        g.DrawLines(line,new Point[]{new(14,h-16),new(w/3,chartY+chartH*2/3),new(2*w/3,chartY+chartH/3),new(w-14,chartY+8)});
     }
 }

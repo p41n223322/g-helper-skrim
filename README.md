@@ -30,7 +30,7 @@ This is the hardware we are developing around. Other ASUS models may retain thei
 | --- | --- |
 | CPU frequency presets | Independent Silent, Balanced and Turbo limits for AC power and battery. |
 | Frequency guard | Checks Windows frequency limits, reapplies them when needed, and optionally monitors HWiNFO clock readings. |
-| Window themes | Independent color palettes, live previews, a named palette library, whole-app theme collections and reversible bulk changes. |
+| Window themes | Independent color palettes, live previews, a named palette library, whole-app theme collections, checkbox colors and fonts. |
 | Automatic updates | Separate SkriM release channel, verified update assets and a rollback backup. |
 | Original G-Helper functions | Existing performance modes, fan curves, CPU/GPU power controls, GPU modes, display controls, battery charge limits, keyboard lighting and more (hardware-dependent). |
 
@@ -63,13 +63,16 @@ Only newer stable skrim-vX.Y.Z releases from this repository are eligible. Start
 
 A curved arrow means the new build is ready for the next start. An exclamation mark indicates a failed check or installation. An access error can mean GHelper.exe is installed in a folder that the process cannot write to. Use a dedicated trusted folder instead of the root of C:. To roll back, exit, disable automatic updates with skip_updates set to 1 in the GHelper configuration and restore GHelper.exe.previous as GHelper.exe.
 
-## Window themes (0.291.8)
+## Window themes (0.291.9)
 
-Use ★ Themes below Laptop Keyboard or the ★ in the corner of another window. Choose a window on the left, then pick a preset, click a color or type #RRGGBB. Changes stay in the preview until applied. A blue dot marks a saved override. The editor keeps its own colors for recovery.
+Use ★ below Extra in the main window or the ★ in the corner of another window. Choose a window on the left, then pick a preset, choose a font family, click a color or type #RRGGBB. Changes stay in the preview until applied. A blue dot marks a saved color or font override. The editor keeps its own colors for recovery.
 
 - Choose a built-in or named palette and click Load to fill the draft. Save palette stores it by name in Themes\Palettes (*.palette.json).
 - Save all / Load all use named collections of applied overrides in Themes\Collections (*.themes.json). Windows without overrides follow GHelper defaults.
-- Apply to all copies the current draft. Bulk actions ask for confirmation, offer to save the current collection, and keep one automatic backup for Undo last bulk change.
+- Delete palette / Delete collection remove the selected user-created library entry without changing applied themes. Built-in palettes cannot be deleted.
+- Apply to all and Load all act immediately. There are no confirmation prompts or automatic theme backups; save a named collection yourself if you want to restore the previous appearance. Save under the same name to replace an existing entry.
+- Select and load GHelper default, then apply to one or all windows to restore the original appearance.
+- Checkbox border, checked fill and checkmark are separate color roles. The font family applies to normal text controls, preserving their original sizes and styles when supported. Existing nine-color palettes are upgraded automatically.
 - Settings live in %AppData%\GHelper\Themes. Themes do not include device or performance settings. Status colors and system dialogs may retain their original colors.
 
 ## CPU frequency limits (0.291.2)

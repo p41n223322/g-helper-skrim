@@ -78,6 +78,9 @@ internal static class Program
         var colors=ThemeBook.Default;
         colors[0]="#282139";
         colors[1]="#EEF2FF";
+        colors[ThemeBook.CheckboxBorder]="#FF00FF";
+        colors[ThemeBook.CheckboxFill]="#FF0000";
+        colors[ThemeBook.Checkmark]="#00FF00";
         var a=new ThemeBook().With("Fans",colors);
         var b=a.With(null,colors);
         Check(a.Items.Count==1 && b.Items.Count==11,"Single and bulk themes");
@@ -94,20 +97,43 @@ internal static class Program
             bool rejected=false;
             try{ThemeBook.Read(path,true);}catch(InvalidDataException){rejected=true;}
             Check(rejected,"Reject invalid colors");
+            // Migrate old nine-color palette and collection without touching previously saved fields.
+            new ThemeBook{Version=1,Palette=colors[..9]}.Write(path);
+            var upgraded=ThemeBook.Read(path,true);
+            Check(upgraded.Version==2 && upgraded.Palette!.Length==12 && upgraded.Palette[..9].SequenceEqual(colors[..9]),"Legacy palette upgraded");
+            new ThemeBook{Version=1,Items=new(){{"Fans",colors[..9]}}}.Write(path);
+            Check(ThemeBook.Read(path).Items["Fans"][..9].SequenceEqual(colors[..9]),"Legacy collection upgraded");
+
             using var main=new SettingsForm{Width=390,Height=330};
-            var keyboard=new Panel{Name="panelKeyboard",Dock=DockStyle.Top,Height=70,Padding=new Padding(8)};
+            var keyboard=new Panel{Name="panelKeyboard",Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(8)};
+            var row=new TableLayoutPanel{Name="tableLayoutKeyboard",Dock=DockStyle.Top,Height=34,ColumnCount=3,RowCount=1};
+            for(int i=0;i<3;i++)row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100f/3));
+            var extraButton=new RButton{Name="buttonKeyboard",Text="Extra",Dock=DockStyle.Fill,Margin=new Padding(4)};
+            row.Controls.Add(extraButton,2,0);
+            var note=new Label{Dock=DockStyle.Top,Height=20};
+            keyboard.Controls.Add(note);
+            keyboard.Controls.Add(row);
             var battery=new Panel{Dock=DockStyle.Top,Height=60};
             main.Controls.Add(battery);
             main.Controls.Add(keyboard);
             WindowThemes.Attach(main);
+            WindowThemes.Attach(main);
             main.Show();
             Application.DoEvents();
-            var bar=main.Controls["ThemeBar"];
-            Check(keyboard.Bottom==bar.Top && bar.Bottom==battery.Top,"Main launcher follows keyboard");
+            var bar=Find<Panel>(main,"ThemeBar");
+            var launcher=Find<RButton>(main,"ThemeLauncher");
+            Check(bar.Parent==keyboard && row.Bottom==bar.Top && bar.Bottom==note.Top,"Main launcher directly below keyboard row");
+            Check(launcher.Text=="★" && launcher.Right+bar.Left==extraButton.Right+row.Left,"Main launcher aligned with Extra");
+            main.Width=460;
+            Application.DoEvents();
+            Check(launcher.Right+bar.Left==extraButton.Right+row.Left,"Main alignment after resize");
             using var fans=new Fans {Width=380,Height=240,darkTheme=true};
             using var extra=new Extra {Width=380,Height=240,darkTheme=true};
             var fill=new Panel{Dock=DockStyle.Fill};
             fans.Controls.Add(fill);
+            var check=new ThemeCheckBox{Text="Test checkbox",Checked=true,Size=new Size(220,32),Location=new Point(8,12)};
+            fill.Controls.Add(check);
+            var originalFont=check.Font;
             WindowThemes.Attach(fans);
             WindowThemes.Attach(fans);
             fans.Show();extra.Show();
@@ -118,10 +144,28 @@ internal static class Program
             Check(fans.BackColor.ToArgb()==ThemeBook.ColorAt(colors,0).ToArgb() && extra.BackColor==untouched,"Independent windows");
             Check(fans.Controls.Find("ThemeBar",false).Length==1 && fill.Bottom<=fans.Controls["ThemeBar"].Top,"Theme button clear of content");
             Check(Find<RButton>(fans,"ThemeLauncher").Text=="★","Compact corner launcher");
+            using(var checkImage=new Bitmap(check.Width,check.Height))
+            {
+                check.DrawToBitmap(checkImage,new Rectangle(Point.Empty,checkImage.Size));
+                bool red=false,green=false;
+                for(int y=0;y<checkImage.Height;y++)for(int x=0;x<checkImage.Width;x++)
+                {
+                    Color pixel=checkImage.GetPixel(x,y);
+                    red|=pixel.R>200&&pixel.G<40&&pixel.B<40;
+                    green|=pixel.G>180&&pixel.R<80&&pixel.B<80;
+                }
+                Check(red&&green,"Custom checkbox fill and mark rendered");
+            }
+            var font=ThemeFonts.Installed.First(n=>n=="Arial" || n=="Tahoma");
+            WindowThemes.Commit(a.With("Fans",colors,font),false);
+            Check(check.Font.FontFamily.Name==font && check.Font.Size==originalFont.Size,"Font family applied, size preserved");
             WindowThemes.Commit(b,true);
             Check(extra.BackColor.ToArgb()==fans.BackColor.ToArgb(),"Apply across open windows");
-            WindowThemes.Commit(ThemeBook.Read(WindowThemes.Backup),true);
-            Check(extra.BackColor==RForm.formBack && WindowThemes.Book.Items.Count==1,"Undo bulk theme change");
+            Check(check.Font.FontFamily.Name==originalFont.FontFamily.Name,"Original font restored");
+            WindowThemes.Commit(a,true);
+            Check(extra.BackColor==RForm.formBack && WindowThemes.Book.Items.Count==1,"Restore isolated state");
+            Check(!File.Exists(Path.Combine(WindowThemes.StorageFolder,"before-all.json")) &&
+                !File.Exists(Path.Combine(WindowThemes.StorageFolder,"active.json.bak")),"No automatic backups");
             using var editor=new ThemeEditor("Fans");
             editor.Show();
             Application.DoEvents();
@@ -133,6 +177,7 @@ internal static class Program
             Check(Find<TextBox>(editor,"Color0").Text==ThemeBook.Default[0],"Switch to default window");
             var palettes=Find<ComboBox>(editor,"Palettes");
             Check(palettes.Items.Count==4,"Default palette list");
+            Check(!Find<Button>(editor,"Delete palette").Enabled && !Find<Button>(editor,"Delete collection").Enabled,"Built-in palettes protected; empty collections disabled");
             palettes.SelectedItem="Violet";
             Check(Find<TextBox>(editor,"Color0").Text==ThemeBook.Default[0],"Selecting does not apply");
             Find<Button>(editor,"Load").PerformClick();
@@ -150,6 +195,8 @@ internal static class Program
                 Find<Button>(editor,button).PerformClick();
                 Check(!timer.Enabled,"Managed save prompt completed");
             }
+            var fontList=Find<ComboBox>(editor,"Font family");
+            fontList.SelectedItem=font;
             SaveAs("Save palette…","Night");
             SaveAs("Save all…","My windows");
             Check(palettes.Items.Contains("Night") && Find<ComboBox>(editor,"Collections").Items.Contains("My windows"),"Both library lists updated");
@@ -158,15 +205,30 @@ internal static class Program
             list.SelectedIndex=1;
             palettes.SelectedItem="Night";
             Find<Button>(editor,"Load").PerformClick();
-            Check(Find<TextBox>(editor,"Color0").Text=="#1B1726","Named palette loaded in another window");
-            Find<Button>(editor,"Apply to this window").PerformClick();
-            Console.WriteLine("Named save dialogs, list loading and launcher positions passed");
+            Check(Find<TextBox>(editor,"Color0").Text=="#1B1726" && Equals(fontList.SelectedItem,font),"Named palette and font loaded in another window");
+            Find<Button>(editor,"Apply to all windows").PerformClick();
+            Check(WindowThemes.Book.Items.Count==11 && WindowThemes.Book.Fonts.Count==11,"Apply all without prompts");
+            Find<Button>(editor,"Delete palette").PerformClick();
+            Check(!palettes.Items.Contains("Night") && !File.Exists(ThemeEditor.LibraryPath("Night",true)) && WindowThemes.Book.Items.Count==11,"Delete saved palette only");
+            var collections=Find<ComboBox>(editor,"Collections");
+            collections.SelectedItem="My windows";
+            Find<Button>(editor,"Load all").PerformClick();
+            Check(WindowThemes.Book.Items.Count==1 && WindowThemes.Book.Fonts.Count==0,"Load collection immediately");
+            Find<Button>(editor,"Delete collection").PerformClick();
+            Check(!collections.Items.Contains("My windows") && !File.Exists(ThemeEditor.LibraryPath("My windows",false)),"Delete selected collection");
+            palettes.SelectedItem="GHelper default";
+            Find<Button>(editor,"Load").PerformClick();
+            Find<Button>(editor,"Apply to all windows").PerformClick();
+            Check(WindowThemes.Book.Items.Count==0 && WindowThemes.Book.Fonts.Count==0,"Default palette resets all");
+            Check(!File.Exists(Path.Combine(WindowThemes.StorageFolder,"before-all.json")) &&
+                !File.Exists(Path.Combine(WindowThemes.StorageFolder,"active.json.bak")),"Bulk changes create no backups");
+            Console.WriteLine("Named save/delete, font, checkbox, bulk actions and launcher positions passed");
             using var image=new Bitmap(editor.Width,editor.Height);
             editor.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
             image.Save(Path.Combine(output,"theme-editor.png"),ImageFormat.Png);
             editor.Close();
             WindowThemes.Commit(original,false);
-            Console.WriteLine("Theme isolation, backup, file and editor checks passed");
+            Console.WriteLine("Theme isolation, migration, file and editor checks passed");
         }
         finally {Directory.Delete(temp,true);}
     }

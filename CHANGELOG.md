@@ -4,6 +4,17 @@ All notable changes to **GHelper SkriM** are recorded here, newest first. The Sk
 
 [Latest release](https://github.com/p41n223322/g-helper-skrim/releases/latest) · [All releases](https://github.com/p41n223322/g-helper-skrim/releases) · [Project overview](README.md)
 
+## [0.291.9](https://github.com/p41n223322/g-helper-skrim/releases/tag/skrim-v0.291.9) — 2027-01-01
+
+**Simpler theme editing**
+
+- Added deletion of saved palettes and theme collections; built-in palettes and applied themes remain unaffected.
+- Added separate checkbox border, checked fill and checkmark colors, plus per-window font family selection with preview and saved palettes.
+- Automatically upgrades existing nine-color themes without losing their saved colors.
+- Removed the redundant default button, Undo, automatic theme backups, and confirmation/save-before-apply prompts. Load the GHelper default palette to restore default appearance.
+- Moved the main theme shortcut to a small ★ directly below Extra, aligned to the right.
+- Added Windows tests for legacy themes, checkbox rendering, font restoration, library deletion, bulk actions and shortcut placement.
+
 ## [0.291.8](https://github.com/p41n223322/g-helper-skrim/releases/tag/skrim-v0.291.8) — 2027-01-01
 
 **Theme library and navigation**

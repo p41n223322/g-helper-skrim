@@ -28,6 +28,7 @@ public static class ControlHelper
         _invert = invert;
         _darkMode = container.darkTheme;
         AdjustControls(container.Controls,colors,palette!=null);
+        ThemeFonts.Apply(container);
         _invert = false;
 
     }
@@ -133,6 +134,7 @@ public static class ControlHelper
             var chk = control as CheckBox;
             if (chk != null)
             {
+                chk.ForeColor = colors[1];
                 if (chk.BackColor != colors[0])
                 {
                     chk.BackColor = colors[3];

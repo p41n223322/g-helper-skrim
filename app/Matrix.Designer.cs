@@ -75,7 +75,7 @@ namespace GHelper
             comboTextFont2 = new UI.RComboBox();
             textMatrix2 = new UI.RTextBox();
             panelTextRunning = new Panel();
-            checkTextRunning = new CheckBox();
+            checkTextRunning = new ThemeCheckBox();
             panelClockTime = new Panel();
             textClockTime = new UI.RTextBox();
             labelClockTime = new Label();
@@ -83,8 +83,8 @@ namespace GHelper
             textClockDate = new UI.RTextBox();
             labelClockDate = new Label();
             panelClockBattery = new Panel();
-            checkClockBattery = new CheckBox();
-            checkFlip = new CheckBox();
+            checkClockBattery = new ThemeCheckBox();
+            checkFlip = new ThemeCheckBox();
             panelAudioSettings = new Panel();
             comboAudioMode = new UI.RComboBox();
             labelAudioMode = new Label();
@@ -955,7 +955,7 @@ namespace GHelper
         private UI.RComboBox comboTextFont2;
         private RNumericUpDown numTextSize2;
         private Panel panelTextRunning;
-        private CheckBox checkTextRunning;
+        private ThemeCheckBox checkTextRunning;
         private Panel panelClockTime;
         private UI.RTextBox textClockTime;
         private Label labelClockTime;
@@ -963,8 +963,8 @@ namespace GHelper
         private UI.RTextBox textClockDate;
         private Label labelClockDate;
         private Panel panelClockBattery;
-        private CheckBox checkClockBattery;
-        private CheckBox checkFlip;
+        private ThemeCheckBox checkClockBattery;
+        private ThemeCheckBox checkFlip;
         private Panel panelAudioSettings;
         private UI.RComboBox comboAudioMode;
         private Label labelAudioMode;

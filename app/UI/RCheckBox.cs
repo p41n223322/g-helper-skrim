@@ -2,7 +2,7 @@ using System.Drawing.Drawing2D;
 
 namespace GHelper.UI
 {
-    public class RCheckBox : CheckBox
+    public class RCheckBox : ThemeCheckBox
     {
         private int borderRadius = 5;
         public int BorderRadius

@@ -52,7 +52,7 @@ namespace GHelper
             buttonDonate = new RBadgeButton();
             buttonQuit = new RButton();
             buttonUpdates = new RButton();
-            checkStartup = new CheckBox();
+            checkStartup = new ThemeCheckBox();
             panelPerformance = new Panel();
             tablePerf = new TableLayoutPanel();
             buttonSilent = new RButton();
@@ -2161,7 +2161,7 @@ namespace GHelper
         private Panel panelBattery;
         private Panel panelFooter;
         private RButton buttonQuit;
-        private CheckBox checkStartup;
+        private ThemeCheckBox checkStartup;
         private Panel panelPerformance;
         private TableLayoutPanel tablePerf;
         private RButton buttonTurbo;

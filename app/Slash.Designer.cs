@@ -32,8 +32,8 @@ namespace GHelper
             panelPowerHeader = new Panel();
             labelPower = new Label();
             panelPower = new Panel();
-            checkLidOff = new CheckBox();
-            checkAutoOff = new CheckBox();
+            checkLidOff = new ThemeCheckBox();
+            checkAutoOff = new ThemeCheckBox();
             panelIntervalHeader = new Panel();
             sliderInterval = new Slider();
             labelInterval = new Label();
@@ -43,13 +43,13 @@ namespace GHelper
             panelAnimations = new Panel();
             panelDim = new Panel();
             comboDim = new RComboBox();
-            checkPowerSaving = new CheckBox();
-            checkBatteryLevel = new CheckBox();
-            checkLowBattery = new CheckBox();
+            checkPowerSaving = new ThemeCheckBox();
+            checkBatteryLevel = new ThemeCheckBox();
+            checkLowBattery = new ThemeCheckBox();
             panelSleep = new Panel();
             comboSleepPattern = new RComboBox();
-            checkSleepAnimation = new CheckBox();
-            checkBoot = new CheckBox();
+            checkSleepAnimation = new ThemeCheckBox();
+            checkBoot = new ThemeCheckBox();
             panelPowerHeader.SuspendLayout();
             panelPower.SuspendLayout();
             panelIntervalHeader.SuspendLayout();
@@ -357,8 +357,8 @@ namespace GHelper
         private Panel panelPowerHeader;
         private Label labelPower;
         private Panel panelPower;
-        private CheckBox checkAutoOff;
-        private CheckBox checkLidOff;
+        private ThemeCheckBox checkAutoOff;
+        private ThemeCheckBox checkLidOff;
         private Panel panelIntervalHeader;
         private Panel panelSpacer;
         private Slider sliderInterval;
@@ -366,14 +366,14 @@ namespace GHelper
         private Panel panelAnimationsHeader;
         private Label labelAnimations;
         private Panel panelAnimations;
-        private CheckBox checkBoot;
+        private ThemeCheckBox checkBoot;
         private Panel panelSleep;
-        private CheckBox checkSleepAnimation;
+        private ThemeCheckBox checkSleepAnimation;
         private RComboBox comboSleepPattern;
-        private CheckBox checkLowBattery;
-        private CheckBox checkBatteryLevel;
+        private ThemeCheckBox checkLowBattery;
+        private ThemeCheckBox checkBatteryLevel;
         private Panel panelDim;
-        private CheckBox checkPowerSaving;
+        private ThemeCheckBox checkPowerSaving;
         private RComboBox comboDim;
     }
 }
