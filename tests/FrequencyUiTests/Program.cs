@@ -89,6 +89,7 @@ internal static class Program
         using(var editor=new PowerEditor("CPU","Balanced",limits,ThemeBook.Default,"Save and apply","Apply Power Limits is on."))
         {
             editor.Show();Application.DoEvents();
+            Capture(editor,"power-initial");
             var pl1=Find<NumericUpDown>(editor,"Total");
             pl1.Value=95;
             Find<Button>(editor,"Save and apply").PerformClick();
@@ -96,7 +97,7 @@ internal static class Program
             pl1.Value=55;
             var names=Find<ComboBox>(editor,"Presets");names.Text="Quiet";
             Find<Button>(editor,"Save preset").PerformClick();
-            Check(names.Items.Count==1 && limits[0].Value==65,"Save keeps current values");
+            Check(names.Items.Count==1 && limits[0].Value==65,$"Save keeps current values, count={names.Items.Count}, path={PowerEditor.Folder}, name={names.Text}, value={pl1.Value}, message={Find<Label>(editor,"Notice").Text}");
             Find<Button>(editor,"Reset edits").PerformClick();
             Check(pl1.Value==65,"Revert power");
             Find<Button>(editor,"Load").PerformClick();

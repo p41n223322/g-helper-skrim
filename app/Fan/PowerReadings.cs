@@ -50,10 +50,15 @@ public partial class Fans
         try
         {
             int mode=Modes.GetCurrent();
-            var data=await Task.Run(()=>ReadWorkspace(monitor));
+            bool refresh=Program.settingsForm is { Visible:false } && !AppConfig.Is("sensors_always");
+            var data=await Task.Run(()=>
+            {
+                if(refresh)HardwareControl.ReadSensors();
+                return ReadWorkspace(monitor);
+            });
             if(IsDisposed||!Visible||monitor!=monitorPage.Visible||mode!=Modes.GetCurrent())return;
             foreach(var pair in data)readings[pair.Key].Text=pair.Value;
-            readings["fanState"].Text=checkApplyFans.Checked?"Custom":"Automatic";
+            readings["fanState"].Text=checkApplyFans.Checked || (checkApplyPower.Checked && AppConfig.IsFanRequired())?"Custom":"Automatic";
             readings["cpuSet"].Text=!checkApplyPower.Checked?"Off":CpuInfo.IsAMD?"—":$"{trackTotal.Value} / {trackSlow.Value} W";
             readings["gpuSet"].Text=gpuVisible && isGPUPower?$"{gpuPowerBase+trackGPUPower.Value} + {trackGPUBoost.Value} W":"—";
             sensorStatus.Text=$"{Modes.GetCurrentName()}   •   {DateTime.Now:HH:mm:ss}\n—  Unavailable\n"+FrequencyMonitor.Status;
