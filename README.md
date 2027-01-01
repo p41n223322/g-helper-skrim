@@ -1,10 +1,61 @@
 # GHelper SkriM
 
-Unofficial Windows x64 modification of [G-Helper v0.291](https://github.com/seerge/g-helper/tree/v0.291). See [original documentation](docs/README.md) and [license](LICENSE). The upstream project does not publish or sign these builds.
+**A lightweight ASUS laptop control utility, customized for the ROG Strix SCAR 18.**
+
+[![Latest release](https://img.shields.io/github/v/release/p41n223322/g-helper-skrim?label=release&color=3478C8)](https://github.com/p41n223322/g-helper-skrim/releases/latest)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-3478C8)](#getting-started)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-2E8B57)](LICENSE)
+
+[Download latest release](https://github.com/p41n223322/g-helper-skrim/releases/latest) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/p41n223322/g-helper-skrim/issues) · [Original G-Helper](https://github.com/seerge/g-helper)
+
+GHelper SkriM is an independent, experimental modification of [G-Helper v0.291](https://github.com/seerge/g-helper/tree/v0.291) by [seerge](https://github.com/seerge). It started as a small CPU frequency limit utility and is evolving into a single place to manage performance, cooling and appearance, without needing several overlapping background utilities.
+
+The goal is not to chase maximum benchmark scores. It is to make the hardware easier to tune for everyday use, gaming and quiet operation, while retaining the simplicity of the original portable application.
+
+## Target hardware
+
+| Component | Primary development and testing platform |
+| --- | --- |
+| Laptop | ASUS ROG Strix SCAR 18 (G835LX) |
+| CPU | Intel Core Ultra 9 275HX |
+| GPU | NVIDIA GeForce RTX 5090 Laptop GPU |
+| Operating system | Windows 11, x64 |
+| Lid display | ASUS AniMe Vision |
+
+This is the hardware we are developing around. Other ASUS models may retain their original G-Helper functionality, but the SkriM-specific behavior has not been validated across the wider ASUS range. Hardware tuning support depends on the laptop, BIOS, drivers and Windows power management.
+
+## What makes the SkriM edition different?
+
+| Feature | Description |
+| --- | --- |
+| CPU frequency presets | Independent Silent, Balanced and Turbo limits for AC power and battery. |
+| Frequency guard | Checks Windows frequency limits, reapplies them when needed, and optionally monitors HWiNFO clock readings. |
+| Window themes | Independent color palettes, live previews, a named palette library, whole-app theme collections and reversible bulk changes. |
+| Automatic updates | Separate SkriM release channel, verified update assets and a rollback backup. |
+| Original G-Helper functions | Existing performance modes, fan curves, CPU/GPU power controls, GPU modes, display controls, battery charge limits, keyboard lighting and more (hardware-dependent). |
+
+## Getting started
+
+1. Back up your existing G-Helper settings and fully exit G-Helper, including any older SkriM or standalone Power Profile Manager instance.
+2. Install the **.NET 10 Desktop Runtime (x64)** if it is not already installed.
+3. Download `GHelper.exe` from the [latest SkriM release](https://github.com/p41n223322/g-helper-skrim/releases/latest).
+4. Place it in a dedicated, trusted folder that your account can write to, not directly in the root of `C:\`.
+5. Launch it and configure the features you need. Keep the executable in that folder for automatic updates.
+
+There is no installer. This edition uses the same standard G-Helper configuration, with additional separate files for SkriM-specific settings. Do not run both editions together.
+
+> **Experimental software:** these are unofficial builds, not published or signed by the upstream developer or ASUS. Keep backups. Start from known-good hardware settings and validate changes on your own system.
+
+## Planned development
+
+- [ ] Restart into an installed update directly from the update-ready indicator.
+- [ ] Refine the inherited CPU and GPU power controls and fan curve editor.
+- [ ] Develop a more capable AniMe Vision editor with image, GIF and video conversion, preview and animation editing.
+- [ ] Continue improving layout, theme coverage and hardware-specific controls based on testing.
+
+These are plans, not currently available features. See the [version-by-version changelog](CHANGELOG.md) for what has actually shipped.
 
 ## Update channel
-
-Use the GHelper.exe from this repository's stable SkriM releases with .NET 10 Desktop Runtime x64. Keep the executable in a trusted directory writable only by trusted users. Back up your settings and quit the original app before switching. Both versions use the same configuration. Do not run them together.
 
 The first check runs on opening the settings window or within 45 seconds of launch. Checks repeat every 12 hours with a one-hour retry after ordinary failures. Click the version to check now, subject to a one-minute cooldown and any server-requested backoff. The existing skip_updates option disables scheduled checks.
 
@@ -12,19 +63,13 @@ Only newer stable skrim-vX.Y.Z releases from this repository are eligible. Start
 
 A curved arrow means the new build is ready for the next start. An exclamation mark indicates a failed check or installation. An access error can mean GHelper.exe is installed in a folder that the process cannot write to. Use a dedicated trusted folder instead of the root of C:. To roll back, exit, disable automatic updates with skip_updates set to 1 in the GHelper configuration and restore GHelper.exe.previous as GHelper.exe.
 
-## Development
-
-Run dotnet run --project tests/UpdateTests.csproj with .NET SDK 10. Run SkriM release on the public repository's default branch with an increasing three-part version. The workflow injects the repository name and ID. Local builds without these values ignore updates.
-
-Before general use, test consecutive releases on Windows in a separate trusted folder, check that the first process remains running, restart, verify the displayed version and test restoring the backup. No user configurations or performance logs belong in this repository.
-
 ## Window themes (0.291.8)
 
 Use ★ Themes below Laptop Keyboard or the ★ in the corner of another window. Choose a window on the left, then pick a preset, click a color or type #RRGGBB. Changes stay in the preview until applied. A blue dot marks a saved override. The editor keeps its own colors for recovery.
 
 - Choose a built-in or named palette and click Load to fill the draft. Save palette stores it by name in Themes\Palettes (*.palette.json).
 - Save all / Load all use named collections of applied overrides in Themes\Collections (*.themes.json). Windows without overrides follow GHelper defaults.
-- Apply to all copies the current draft. Bulk actions ask for confirmation, offer an extra export, and keep one automatic backup for Undo last bulk change.
+- Apply to all copies the current draft. Bulk actions ask for confirmation, offer to save the current collection, and keep one automatic backup for Undo last bulk change.
 - Settings live in %AppData%\GHelper\Themes. Themes do not include device or performance settings. Status colors and system dialogs may retain their original colors.
 
 ## CPU frequency limits (0.291.2)
@@ -36,3 +81,17 @@ No targets are enabled by default. If migrating from Power Profile Manager 1.4, 
 Monitoring continues while GHelper is in the tray. It only writes to the original Windows Balanced plan and pauses if the standalone manager is running. It never changes power plans, overlays, boost, wattage or fan curves. It waits for the profile to settle, verifies the three Windows settings, and retries on sustained clock excursions if HWiNFO Shared Memory Support is on and MAX and MAX1 are equal and positive. HWiNFO is optional. The diagnostic line and the existing GHelper log report guard actions, including backoff and failed read-back. Physical clock enforcement depends on CPU and OS behavior.
 
 The module is tested with synthetic data; validation on the actual laptop is still required.
+
+## Development
+
+Run dotnet run --project tests/UpdateTests.csproj with .NET SDK 10. Run SkriM release on the public repository's default branch with an increasing three-part version. The workflow injects the repository name and ID. Local builds without these values ignore updates.
+
+Before general use, test consecutive releases on Windows in a separate trusted folder, check that the first process remains running, restart, verify the displayed version and test restoring the backup. No user configurations or performance logs belong in this repository.
+
+Update the changelog with each release, recording new features, fixes, and any known limitations. See [CHANGELOG.md](CHANGELOG.md) for the format and the previously published releases.
+
+## Credits and license
+
+Based on [G-Helper](https://github.com/seerge/g-helper), created by seerge and its contributors. The original source baseline is v0.291; the preserved upstream [documentation](docs/README.md) includes more details about standard functionality and supported devices.
+
+Distributed under the [GNU General Public License v3.0](LICENSE). The G-Helper and ASUS names identify the upstream project and target hardware respectively; this modification is not affiliated with or endorsed by them.
