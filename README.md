@@ -57,7 +57,7 @@ These are plans, not currently available features. See the [version-by-version c
 
 ## Fan curve editor
 
-Open **Fans + Power → Edit fan curves…**. Choose a fan and drag the eight points or enter °C and percentage values. Dragging respects Clamp to Grid. Numeric inputs allow precise temperatures outside grid slots. Estimated RPM uses GHelper calibration. The shaded floor comes from firmware when available.
+Open **Fans + Power → Edit fan curves…**. Choose a fan and drag the eight points or enter °C and estimated RPM (200 RPM steps, 0 = OFF). Dragging respects Clamp to Grid. Numeric inputs allow precise temperatures outside grid slots. RPM uses the same calibration as the original chart. Existing presets keep their firmware values. The shaded floor comes from firmware when available.
 
 **Save preset** stores all fans under a name. Using an existing name replaces it. **Load** previews the set, **Revert fan** restores the selected fan to its opening state, and **Cancel** discards drafts. **Save colors** persists chart styling independently. Colors apply across performance modes. Inactive curves stay gray in Fans + Power.
 

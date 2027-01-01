@@ -10,7 +10,18 @@ internal sealed class CurveEditor : Form
     readonly ComboBox fan=new(){Name="Fan",DropDownStyle=ComboBoxStyle.DropDownList,Width=100};
     readonly ComboBox library=new(){Name="Presets",Width=210,MaxLength=48};
     readonly NumericUpDown[] temp=new NumericUpDown[8], speed=new NumericUpDown[8];
-    readonly Label[] rpm=new Label[8];
+    sealed class RpmBox : NumericUpDown
+    {
+        public int FirstStep;
+        public override void UpButton()
+        {
+            if(Value==0) Value=FirstStep; else base.UpButton();
+        }
+        public override void DownButton()
+        {
+            if(Value<=FirstStep) Value=0; else base.DownButton();
+        }
+    }
     readonly Button[] swatches=new Button[4];
     readonly Label status=new(){AutoSize=true,Margin=new Padding(6)};
     readonly Dictionary<AsusFan,byte[]> original, floors;
@@ -63,29 +74,43 @@ internal sealed class CurveEditor : Form
             library.Text=name;
         }
         try{RefreshNames();}catch(Exception ex){status.Text=ex.Message;}
-        void ValidateAll(bool changedOnly=false){foreach(var pair in Draft)if(!changedOnly||!pair.Value.SequenceEqual(original[pair.Key]))try{CurveDraft.Validate(pair.Value);}catch(InvalidDataException ex){throw new InvalidDataException(pair.Key+" • "+ex.Message);}}
+        void ValidateAll(bool changedOnly=false){foreach(var pair in Draft)if(!changedOnly||!pair.Value.SequenceEqual(original[pair.Key]))try{CurveDraft.Validate(pair.Value,d=>estimate(pair.Key,d));}catch(InvalidDataException ex){throw new InvalidDataException(pair.Key+" • "+ex.Message);}}
         body.Controls.Add(Row(Caption(mode),fan,Caption("Preset"),library,
             Action("Load",()=>{Draft=CurveDraft.Load(library.Text,original.Keys);ShowPoints();status.Text="Loaded into preview.";}),
             Action("Save preset",()=>{ValidateAll();CurveDraft.Write(CurveDraft.FileFor(library.Text),Draft);RefreshNames();status.Text="Saved all fans to library.";}),
             Action("Delete",()=>{if(library.SelectedItem is not string name || name!=library.Text)throw new InvalidDataException("Select a saved preset.");
                 File.Delete(CurveDraft.FileFor(name));library.Text="";RefreshNames();status.Text="Removed preset.";})),0,0);
         body.Controls.Add(plot,0,1);
-        var table=new TableLayoutPanel{AutoSize=true,Dock=DockStyle.Top,ColumnCount=9,RowCount=3};
+        var table=new TableLayoutPanel{AutoSize=true,Dock=DockStyle.Top,ColumnCount=9,RowCount=2};
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,90));
         for(int k=0;k<8;k++)table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,12.5f));
-        for(int k=0;k<3;k++)table.Controls.Add(Caption(new[]{"Temp °C","Speed %","Est. RPM"}[k]),0,k);
+        for(int k=0;k<2;k++)table.Controls.Add(Caption(new[]{"Temp °C","RPM"}[k]),0,k);
         for(int k=0;k<8;k++)
         {
             int i=k;
             NumericUpDown Box(bool isTemp)
             {
-                var n=new NumericUpDown{Name=(isTemp?"Temp":"Speed")+i,Minimum=isTemp?20:0,Maximum=isTemp?110:100,
-                    Dock=DockStyle.Fill,BackColor=C(3),ForeColor=C(1),TextAlign=HorizontalAlignment.Center,BorderStyle=BorderStyle.FixedSingle};
-                n.ValueChanged+=(_,_)=>{if(filling)return;Points[isTemp?i:i+8]=(byte)n.Value;UpdatePlot();};
+                NumericUpDown n=isTemp?new NumericUpDown{Maximum=110,Minimum=20}:new RpmBox{Increment=200};
+                n.Name=(isTemp?"Temp":"Speed")+i;
+                n.Dock=DockStyle.Fill;n.BackColor=C(3);n.ForeColor=C(1);
+                n.TextAlign=HorizontalAlignment.Center;n.BorderStyle=BorderStyle.FixedSingle;
+                n.ValueChanged+=(_,_)=>
+                {
+                    if(filling)return;
+                    if(isTemp)Points[i]=(byte)n.Value;
+                    else
+                    {
+                        Points[i+8]=DutyFor(i,(int)n.Value);
+                        filling=true;
+                        n.Value=estimate(Device,Points[i+8]);
+                        filling=false;
+                    }
+                    UpdatePlot();
+                };
                 return n;
             }
             table.Controls.Add(temp[i]=Box(true),i+1,0);table.Controls.Add(speed[i]=Box(false),i+1,1);
-            rpm[i]=Caption("");rpm[i].Anchor=AnchorStyles.None;table.Controls.Add(rpm[i],i+1,2);
+
         }
         body.Controls.Add(table,0,2);
         var style=Row();
@@ -129,26 +154,51 @@ internal sealed class CurveEditor : Form
             int min=Math.Max(i==0?0:Points[i+7],(int)Math.Ceiling((x-70)*1.2));
             int max=i==7?100:Points[i+9];
             if(min>max)return;
-            temp[i].Value=x;speed[i].Value=Math.Clamp((int)Math.Round(100.0*(Graph.Bottom-e.Y)/Graph.Height),min,max);
+            Points[i]=(byte)x;
+            Points[i+8]=(byte)Math.Clamp((int)Math.Round(100.0*(Graph.Bottom-e.Y)/Graph.Height),min,max);
+            ShowPoints();
         };
         plot.MouseUp+=(_,_)=>{drag=-1;plot.Capture=false;};
         plot.MouseCaptureChanged+=(_,_)=>drag=-1;
     }
+    byte DutyFor(int i,int target)
+    {
+        if(target==0)return 0;
+        var current=Points[i+8];
+        if(estimate(Device,current)==target)return current;
+        // A displayed RPM step can cover several firmware values. Prefer one
+        // inside the neighbouring points and temperature floor when possible.
+        int low=Math.Max(i==0?0:Points[i+7],(int)Math.Ceiling((Points[i]-70)*1.2));
+        if(i==7)low=Math.Max(low,36);
+        int high=i==7?100:Points[i+9];
+        return (byte)Enumerable.Range(1,100)
+            .OrderBy(d=>Math.Abs(estimate(Device,d)-target))
+            .ThenByDescending(d=>estimate(Device,d))
+            .ThenBy(d=>Math.Max(0,low-d)+Math.Max(0,d-high))
+            .ThenBy(d=>d==100?0:d).First();
+    }
     void ShowPoints()
     {
         filling=true;
-        for(int i=0;i<8;i++){temp[i].Value=Math.Clamp((int)Points[i],20,110);speed[i].Value=Math.Min(100,(int)Points[i+8]);}
+        for(int i=0;i<8;i++)
+        {
+            temp[i].Value=Math.Clamp((int)Points[i],20,110);
+            var box=(RpmBox)speed[i];
+            box.Maximum=estimate(Device,100);
+            box.FirstStep=estimate(Device,1);
+            box.Value=estimate(Device,Math.Min(100,(int)Points[i+8]));
+        }
         for(int i=0;i<4;i++){swatches[i].BackColor=Ink(i);swatches[i].Visible=i<2||floors.ContainsKey(Device);}
         filling=false;UpdatePlot();
     }
     void UpdatePlot()
     {
-        for(int i=0;i<8;i++)rpm[i].Text=estimate(Device,Points[i+8]).ToString();
-        try{CurveDraft.Validate(Points);status.Text="Preview only  •  Drag a point or enter values below.";}
+
+        try{CurveDraft.Validate(Points,d=>estimate(Device,d));status.Text="Preview only  •  Estimated RPM in 200 RPM steps  •  0 = OFF";}
         catch(InvalidDataException ex){status.Text=ex.Message;}
         plot.Invalidate();
     }
-    Rectangle Graph=>new(Font.Height*3,Font.Height,Math.Max(1,plot.Width-Font.Height*5),Math.Max(1,plot.Height-Font.Height*3));
+    Rectangle Graph=>new(Font.Height*4,Font.Height,Math.Max(1,plot.Width-Font.Height*6),Math.Max(1,plot.Height-Font.Height*3));
     Point At(int x,int y)=>new(Graph.Left+(x-20)*Graph.Width/90,Graph.Bottom-y*Graph.Height/100);
     Point Dot(int i)=>At(Points[i],Points[i+8]);
     double Distance(int i,Point p)=>Math.Sqrt(Math.Pow(Dot(i).X-p.X,2)+Math.Pow(Dot(i).Y-p.Y,2));
@@ -161,9 +211,9 @@ internal sealed class CurveEditor : Form
             var p=At(x,0);g.DrawLine(axis,p,At(x,100));
             TextRenderer.DrawText(g,x+"°",Font,new Point(p.X-Font.Height,p.Y+4),ForeColor);
         }
-        for(int y=0;y<=100;y+=20){
+        for(int y=0;y<=100;y+=Graph.Height>=Font.Height*12?10:20){
             var p=At(20,y);g.DrawLine(axis,p,At(110,y));
-            TextRenderer.DrawText(g,y+"%",Font,new Point(2,p.Y-Font.Height/2),ForeColor);
+            TextRenderer.DrawText(g,y==0?"OFF":estimate(Device,y).ToString(),Font,new Point(2,p.Y-Font.Height/2),ForeColor);
         }
         if(floors.TryGetValue(Device,out var f)&&f.Length>=8){
             var line=Enumerable.Range(0,9).Select(i=>At(30+i*10,f[Math.Min(i,7)])).ToArray();

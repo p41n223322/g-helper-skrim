@@ -23,16 +23,17 @@ internal sealed class CurveDraft
         if(new FileInfo(path).Length>32768) throw new InvalidDataException("Preset too large.");
         return JsonSerializer.Deserialize<T>(File.ReadAllBytes(path))??throw new InvalidDataException("Empty preset.");
     }
-    internal static void Validate(byte[]? points)
+    internal static void Validate(byte[]? points,Func<int,int>? rpm=null)
     {
+        string Speed(int d)=>rpm==null?d+"%":rpm(d)+" RPM";
         if(points?.Length!=16)throw new InvalidDataException("Expected eight points.");
         for(int i=0;i<8;i++)
         {
             int x=points[i],y=points[i+8];
             if(x<20||x>110||y>100||y*5<(x-70)*6 || i>0 && (x<=points[i-1]||y<points[i+7]))
-                throw new InvalidDataException($"Point {i+1} needs increasing temperatures, non-decreasing speed and at least {Math.Max(0,(int)Math.Ceiling((x-70)*1.2))}% at {x} °C.");
+                throw new InvalidDataException($"Point {i+1} needs increasing temperatures, non-decreasing speed and at least {Speed(Math.Max(0,(int)Math.Ceiling((x-70)*1.2)))} at {x} °C.");
         }
-        if(points[7]<90 || points[15]<36)throw new InvalidDataException("End at 90 °C or above with at least 36% speed.");
+        if(points[7]<90 || points[15]<36)throw new InvalidDataException($"End at 90 °C or above with at least {Speed(36)}.");
     }
     internal static Dictionary<AsusFan,byte[]> Load(string name,IEnumerable<AsusFan> fans)
     {

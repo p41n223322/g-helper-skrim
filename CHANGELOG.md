@@ -4,6 +4,11 @@ All notable changes to **GHelper SkriM** are recorded here, newest first. The Sk
 
 [Latest release](https://github.com/p41n223322/g-helper-skrim/releases/latest) · [All releases](https://github.com/p41n223322/g-helper-skrim/releases) · [Project overview](README.md)
 
+## [0.291.12](https://github.com/p41n223322/g-helper-skrim/releases/tag/skrim-v0.291.12) — 2027-01-01
+
+- Edit speeds in estimated RPM using each fan’s calibration. The chart and numeric inputs match the original fan graphs.
+- Step directly between OFF and the first available speed. Existing presets retain their original values.
+
 ## [0.291.11](https://github.com/p41n223322/g-helper-skrim/releases/tag/skrim-v0.291.11) — 2027-01-01
 
 - Added a larger fan curve editor with draggable points, numeric temperature and duty, estimated RPM and the firmware floor.
